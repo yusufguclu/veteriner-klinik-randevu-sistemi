@@ -1,0 +1,60 @@
+# CLAUDE.md — Proje Bağlamı (her yeni sohbette önce bunu oku)
+
+## Kim, ne?
+- Öğrenci: Muhammed Yusuf Güçlü · b241200058 · Web Programlama A grubu · bireysel proje
+- Ödev: Sakarya Üni. Web Programlama 2026-2027 Güz — **Veteriner Kliniği Randevu ve Hasta Takip Sistemi**
+- GitHub: https://github.com/yusufguclu/veteriner-klinik-randevu-sistemi (public olmalı)
+- Admin hesabı (ödev şartı): `b241200058@sakarya.edu.tr` / şifre `sau`
+
+## Çalışma kuralları — ÇOK ÖNEMLİ
+- Amaç kodun **mantığını öğrenmek**. Sunumda yüz yüze soru soruluyor, "açıklanamayan kod puan almaz". Bu yüzden:
+  - Her adımı Türkçe, sade dille, **neyi NEDEN** yaptığımızı anlatarak yap.
+  - Gereksiz soyutlama YOK (Repository, CQRS, MediatR, AutoMapper kullanma). Basit ve savunulabilir kod.
+  - Kodda kısa Türkçe açıklama yorumları bırak (özellikle yeni kavramların ilk geçtiği yerde).
+  - Her çalışma gününün sonunda `notlar/gun-XX-*.md` dosyasını yaz/güncelle:
+    o gün öğrenilmesi gereken kavramlar, hocanın sorabileceği sorular + cevapları, kendi kendine denemeler.
+  - `notlar/kavram-listesi.md` içindeki ilgili maddeleri güncel tut.
+- Öğrenci bazen PC başında olmayabilir, uzaktan çalışabilir; bu dosya + `notlar/` tek hafıza kaynağıdır.
+  Her gün bitince "İlerleme" tablosunu güncelle.
+
+## Ödevden kritik kurallar
+- **10 farklı günde en az 10 commit** (tarih geri alınmaz). İlk commit README.md içerir (yapıldı).
+- Bağlantı dizesi parolaları / API anahtarları / token imza anahtarları repoya girmez → `dotnet user-secrets`.
+- Rapor = kök dizindeki README.md (ER diyagramı, ekran görüntüleri, API istek/cevap örneği, MCP istemci ekran görüntüsü).
+- En az 3 rol: Admin, Veteriner, Uye. Rol bazlı yetki + **sahiplik kontrolü** (id değiştirerek başkasının verisi görülemez).
+- Tam CRUD: Hizmet, Veteriner, EvcilHayvan, AsiKaydi, Randevu. Validation hem istemci hem sunucu.
+- REST API: DTO döner, doğru durum kodları (200/201/400/404), LINQ filtreleme.
+- MCP sunucusu: ≥3 araç, ≥1 tanesi veri yazar; yetkilendirme ile korunur; yalnızca ilgili kullanıcının verisini döner.
+
+## Teknik kararlar (değiştirmeden önce öğrenciye sor)
+- .NET 10, tek proje: `VeterinerKlinik/` (+ `VeterinerKlinik.slnx`). Tek klinik (ödev kabul ediyor).
+- Veritabanı: **SQL Server LocalDB** (`(localdb)\MSSQLLocalDB`), öğrenci SSMS ile inceliyor. EF Core Code First + Migration.
+- Katmanlar: `Controllers` (MVC) · `Controllers/Api` (REST) · `Mcp` (MCP araçları) → hepsi `Services/` sınıflarını çağırır.
+  **İş kuralları ve sahiplik kontrolü yalnızca Services içinde** (servis metodları currentUserId alır).
+- Identity: kendi `AccountController`'ımız (UserManager/SignInManager). Şifre kuralları `sau` için gevşetilir.
+- Admin paneli: `Areas/Admin`. Veteriner paneli: `Areas/Veteriner` (veya rol bazlı controller).
+- Randevu çakışması: `yeniBas < eskiBitis && eskiBas < yeniBitis`, sadece Bekliyor/Onaylandı randevular,
+  hizmet süresi dahil, hekimin müsaitlik aralığı içinde olmalı. Randevu, süre ve ücretin kopyasını saklar.
+- MCP: `ModelContextProtocol.AspNetCore` (sürümü o gün NuGet'ten doğrula). MCP ucu Bearer token ile korunur,
+  kullanıcı kimliği token'dan alınır (araç parametresi olarak userId ASLA alınmaz). Test: MCP Inspector.
+- Commit mesajları Türkçe. **Commit mesajlarına `Co-Authored-By: Claude` veya benzeri hiçbir yapay zekâ satırı EKLENMEZ** (öğrencinin kesin isteği).
+
+## Yol haritası ve ilerleme
+| Gün | Konu | Durum | Tarih |
+|---|---|---|---|
+| 1 | Repo, README, .NET 10 MVC iskeleti, notlar | ✅ | 2026-12-01 |
+| 2 | Entity modelleri, DbContext, LocalDB, ilk migration, seed | ⏳ | |
+| 3 | Identity: roller, admin seed, kayıt/giriş (AccountController) | ⏳ | |
+| 4 | Admin paneli: Hizmet + Veteriner CRUD, müsaitlik, veteriner-hizmet | ⏳ | |
+| 5 | Üye: EvcilHayvan + AsiKaydi CRUD, sahiplik kontrolü | ⏳ | |
+| 6 | RandevuService: müsaitlik + çakışma kontrolü | ⏳ | |
+| 7 | Randevu ekranları, onay/red, veteriner paneli, muayene notu | ⏳ | |
+| 8 | REST API + DTO + LINQ raporları + jQuery AJAX | ⏳ | |
+| 9 | MCP sunucusu (3 araç) + token yetkilendirme + Inspector | ⏳ | |
+| 10 | Validation cilası, Bootstrap tema, README raporu (ER, ekran görüntüleri), **CLAUDE.md ve notlar/ repodan çıkarılır** (yerelde yedeklenir; teslimden ÖNCE) | ⏳ | |
+
+Bir gün bittiğinde: tabloyu güncelle, `notlar/gun-XX` yaz, build al, uygulamayı çalıştırıp kontrol et, commit at.
+
+## Komutlar
+- Derle: `dotnet build` · Çalıştır: `dotnet run --project VeterinerKlinik` (http://localhost:5184)
+- Migration: `dotnet ef migrations add <Ad> --project VeterinerKlinik` · `dotnet ef database update --project VeterinerKlinik`

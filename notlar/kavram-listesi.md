@@ -1,0 +1,68 @@
+# ✅ Kavram Kontrol Listesi
+
+Öğrendikçe `[ ]` → `[x]` yap. "Öğrendim" = bir arkadaşıma örnekle anlatabiliyorum.
+
+## Gün 1 — Temel: Web nasıl çalışır, MVC, Git
+- [ ] HTTP istek / cevap (request / response), GET ve POST farkı
+- [ ] HTTP durum kodları (200, 201, 302, 400, 401, 403, 404, 500)
+- [ ] MVC deseni: Model, View, Controller — kim ne iş yapar?
+- [ ] Controller, Action, `IActionResult`, `return View()`
+- [ ] Routing: `{controller=Home}/{action=Index}/{id?}`
+- [ ] Razor (`.cshtml`), `@` sözdizimi, `_Layout`, `@RenderBody()`, `ViewData`
+- [ ] `Program.cs`: servis kaydı (DI) ve middleware hattı (pipeline), sıralamanın önemi
+- [ ] Dependency Injection (DI) — neden `new` yerine konteynerden isteriz?
+- [ ] `wwwroot`, statik dosyalar, Bootstrap ve jQuery'nin yeri
+- [ ] `appsettings.json`, `launchSettings.json`, ortam (Development / Production)
+- [ ] Git: repo, commit, `.gitignore`, `bin/obj` neden repoya girmez, GitHub'a push
+
+## Gün 2 — Veritabanı ve EF Core
+- [ ] İlişkisel veritabanı: tablo, satır, Primary Key, Foreign Key
+- [ ] İlişki türleri: bire-çok, çoka-çok (ara tablo)
+- [ ] ORM nedir, Entity Framework Core ne yapar?
+- [ ] Code First yaklaşımı ve Migration
+- [ ] `DbContext`, `DbSet<T>`, navigation property
+- [ ] Bağlantı dizesi (connection string), LocalDB, SSMS ile tabloları inceleme
+- [ ] Seed data
+- [ ] Enum (RandevuDurumu)
+
+## Gün 3 — Kimlik ve yetki
+- [ ] Authentication (kimsin?) vs Authorization (ne yapabilirsin?)
+- [ ] ASP.NET Core Identity: `UserManager`, `SignInManager`, `RoleManager`
+- [ ] Cookie tabanlı oturum
+- [ ] Şifre hash'leme (neden düz metin saklanmaz)
+- [ ] Roller ve `[Authorize(Roles = "...")]`
+- [ ] Anti-forgery token (CSRF) — `[ValidateAntiForgeryToken]`
+
+## Gün 4-5 — CRUD ve güvenlik
+- [ ] CRUD = Create, Read, Update, Delete; her birinin GET/POST action'ları
+- [ ] Model binding, ViewModel kavramı (entity'yi doğrudan forma bağlamamak)
+- [ ] Areas (Admin paneli)
+- [ ] Tag Helper'lar (`asp-for`, `asp-action`, `asp-validation-for`)
+- [ ] Post-Redirect-Get deseni
+- [ ] **IDOR**: id değiştirerek başkasının verisine erişme açığı ve sahiplik kontrolü
+- [ ] Servis katmanı: iş kuralları neden controller'da değil?
+
+## Gün 6-7 — Randevu mantığı
+- [ ] Zaman aralığı çakışma formülü
+- [ ] LINQ: `Where`, `Any`, `Select`, `OrderBy`, `Include`
+- [ ] async / await, `Task`
+- [ ] Durum makinesi: Bekliyor → Onaylandı / Reddedildi → Tamamlandı
+
+## Gün 8 — REST API
+- [ ] REST nedir, MVC controller ile API controller farkı
+- [ ] JSON, DTO ve neden entity döndürmüyoruz
+- [ ] `Ok()`, `CreatedAtAction()`, `BadRequest()`, `NotFound()`
+- [ ] LINQ ile gruplama: `GroupBy`, `Count`, `Sum`
+- [ ] jQuery AJAX (`$.getJSON`) ile API'yi sayfadan çağırmak
+
+## Gün 9 — MCP
+- [ ] MCP (Model Context Protocol) nedir, REST'ten farkı
+- [ ] Tool (araç) kavramı: ad, açıklama, parametre şeması
+- [ ] Bearer token ile yetkilendirme
+- [ ] MCP Inspector ile test
+
+## Gün 10 — Kalite ve rapor
+- [ ] DataAnnotations: `[Required]`, `[Range]`, `[StringLength]`, `[EmailAddress]`
+- [ ] İstemci tarafı validation (jQuery Validation Unobtrusive) vs sunucu tarafı (`ModelState.IsValid`)
+- [ ] ER diyagramı okuma/çizme
+- [ ] User secrets — gizli bilgileri repoya koymamak
