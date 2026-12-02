@@ -7,11 +7,22 @@
 //      isteği bu satırlardan YUKARIDAN AŞAĞIYA sırayla geçer. Sıra önemlidir!
 // =====================================================================
 
+using Microsoft.EntityFrameworkCore;
+using VeterinerKlinik.Data;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // ---------- 1) SERVİS KAYDI (DI) ----------
 // MVC'nin Controller + View (Razor) altyapısını ekler.
 builder.Services.AddControllersWithViews();
+
+// Veritabanı: UygulamaDbContext'i DI konteynerine kaydediyoruz.
+// Bağlantı dizesi appsettings.json içindeki "ConnectionStrings:VarsayilanBaglanti"dan okunur.
+// Artık bir controller constructor'ında UygulamaDbContext isterse, ASP.NET Core onu
+// her HTTP isteği için bir kez oluşturup verir (Scoped yaşam süresi).
+var baglantiDizesi = builder.Configuration.GetConnectionString("VarsayilanBaglanti")
+    ?? throw new InvalidOperationException("Bağlantı dizesi 'VarsayilanBaglanti' bulunamadı.");
+builder.Services.AddDbContext<UygulamaDbContext>(options => options.UseSqlServer(baglantiDizesi));
 
 var app = builder.Build();
 
