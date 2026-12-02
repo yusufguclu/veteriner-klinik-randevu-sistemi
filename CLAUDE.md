@@ -43,7 +43,7 @@
 | Gün | Konu | Durum | Tarih |
 |---|---|---|---|
 | 1 | Repo, README, .NET 10 MVC iskeleti, notlar | ✅ | 2026-12-01 |
-| 2 | Entity modelleri, DbContext, LocalDB, ilk migration, seed | ⏳ | |
+| 2 | Entity modelleri, DbContext, LocalDB, ilk migration, seed | ✅ | 2026-12-02 |
 | 3 | Identity: roller, admin seed, kayıt/giriş (AccountController) | ⏳ | |
 | 4 | Admin paneli: Hizmet + Veteriner CRUD, müsaitlik, veteriner-hizmet | ⏳ | |
 | 5 | Üye: EvcilHayvan + AsiKaydi CRUD, sahiplik kontrolü | ⏳ | |
@@ -55,6 +55,14 @@
 
 Bir gün bittiğinde: tabloyu güncelle, `notlar/gun-XX` yaz, build al, uygulamayı çalıştırıp kontrol et, commit at.
 
+## Mevcut durum (kod yapısı)
+- `Models/`: Kullanici (IdentityUser), Klinik, Hizmet, Veteriner, Musaitlik, EvcilHayvan, AsiKaydi, Randevu, RandevuDurumu (enum)
+- `Data/UygulamaDbContext.cs` (IdentityDbContext<Kullanici>): ilişkiler, silme davranışları, seed (1 klinik, 6 hizmet, 3 hekim, 15 müsaitlik, 9 hekim-hizmet)
+- `Data/Migrations/`: IlkKurulum. Veritabanı adı: VeterinerKlinikDb. Bağlantı dizesi: appsettings.json "VarsayilanBaglanti"
+- Gün 3 için not: `AddIdentity` henüz Program.cs'te YOK; roller + admin seed (UserManager ile) + AccountController yazılacak.
+  Seed hekimlerin (Id 1-3) `KullaniciId`'si boş; Gün 3'te her birine Veteriner rolünde hesap açılıp bağlanabilir.
+
 ## Komutlar
+- İlk kurulum (yeni bilgisayar): `dotnet tool restore` → `dotnet ef database update --project VeterinerKlinik`
 - Derle: `dotnet build` · Çalıştır: `dotnet run --project VeterinerKlinik` (http://localhost:5184)
 - Migration: `dotnet ef migrations add <Ad> --project VeterinerKlinik` · `dotnet ef database update --project VeterinerKlinik`

@@ -24,3 +24,4 @@ Kodu DEĞİŞTİRME, sadece anlat.
 ## Dosyalar
 - [kavram-listesi.md](kavram-listesi.md) — tüm proje boyunca öğrenilecek kavramlar (kontrol listesi)
 - [gun-01-proje-iskeleti.md](gun-01-proje-iskeleti.md) — HTTP, MVC, Program.cs, Git
+- [gun-02-veritabani-ef-core.md](gun-02-veritabani-ef-core.md) — Veritabanı, EF Core, Migration, ilişkiler, SSMS rehberi, ER diyagramı
