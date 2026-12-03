@@ -137,6 +137,12 @@ SQL Server'da Restrict, `NO_ACTION` olarak görünür. İkisi de aynı işi yapa
   - `Trusted_Connection=True` → Windows hesabınla giriş yapılır, **parola yok**. Bu yüzden `appsettings.json`'da durması güvenlidir. Parolalı bir sunucu olsaydı `dotnet user-secrets` kullanırdık.
 
 ## 🛠 SSMS ile veritabanını inceleme (adım adım)
+> ⚠️ **Dikkat:** Bu bilgisayarda İKİ ayrı SQL Server var. Tam sürüm (`localhost` / `YUSUF`) Windows servisi olarak
+> sürekli çalışıyor, veri bilimi dersinin veritabanları orada. **LocalDB** (`(localdb)\MSSQLLocalDB`) ise geliştirme için
+> hafif bir sürüm. Projemizin veritabanı LocalDB'de. SSMS `localhost`'a bağlıysa `VeterinerKlinikDb`'yi göremezsin.
+> **Neden LocalDB'yi seçtik?** Visual Studio ile birlikte kurulu gelir. Projeyi açan biri (ör. hoca) ek kurulum yapmadan
+> `dotnet ef database update` ile veritabanını kurabilir.
+
 1. SSMS'i aç. **Server name**: `(localdb)\MSSQLLocalDB` · **Authentication**: Windows Authentication → **Connect**.
    - "Trust server certificate" hatası çıkarsa bağlantı ekranında *Trust server certificate* kutusunu işaretle.
 2. **Databases → VeterinerKlinikDb → Tables** altında tabloları gör.

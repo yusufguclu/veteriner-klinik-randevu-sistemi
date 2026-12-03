@@ -1,0 +1,35 @@
+@* Partial view: birden çok sayfada tekrar kullanılan küçük bir view parçası.
+   User: giriş yapan kullanıcının kimlik bilgisi (çerezden okunur). *@
+@using Microsoft.AspNetCore.Identity
+@inject UserManager<Kullanici> KullaniciYonetici
+
+<ul class="navbar-nav">
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        var kullanici = await KullaniciYonetici.GetUserAsync(User);
+        var rol = User.IsInRole(Roller.Admin) ? "Admin"
+                : User.IsInRole(Roller.Veteriner) ? "Veteriner"
+                : "Üye";
+        <li class="nav-item d-flex align-items-center me-2">
+            <span class="navbar-text">
+                👤 @(kullanici?.AdSoyad ?? User.Identity.Name)
+                <span class="badge bg-secondary ms-1">@rol</span>
+            </span>
+        </li>
+        <li class="nav-item">
+            @* Çıkış POST ile yapılır; asp-action'lı form otomatik olarak anti-forgery token ekler. *@
+            <form asp-controller="Hesap" asp-action="Cikis" method="post" class="d-inline">
+                <button type="submit" class="btn btn-link nav-link text-dark">Çıkış</button>
+            </form>
+        </li>
+    }
+    else
+    {
+        <li class="nav-item">
+            <a class="nav-link text-dark" asp-controller="Hesap" asp-action="Giris">Giriş Yap</a>
+        </li>
+        <li class="nav-item">
+            <a class="btn btn-primary btn-sm ms-2 mt-1" asp-controller="Hesap" asp-action="Kayit">Üye Ol</a>
+        </li>
+    }
+</ul>

@@ -31,7 +31,7 @@
 - Veritabanı: **SQL Server LocalDB** (`(localdb)\MSSQLLocalDB`), öğrenci SSMS ile inceliyor. EF Core Code First + Migration.
 - Katmanlar: `Controllers` (MVC) · `Controllers/Api` (REST) · `Mcp` (MCP araçları) → hepsi `Services/` sınıflarını çağırır.
   **İş kuralları ve sahiplik kontrolü yalnızca Services içinde** (servis metodları currentUserId alır).
-- Identity: kendi `AccountController`'ımız (UserManager/SignInManager). Şifre kuralları `sau` için gevşetilir.
+- Identity: kendi `HesapController`'ımız (UserManager/SignInManager), Türkçe rotalar `/Hesap/Giris|Kayit|Cikis|ErisimEngellendi`. Şifre kuralları `sau` için gevşetildi.
 - Admin paneli: `Areas/Admin`. Veteriner paneli: `Areas/Veteriner` (veya rol bazlı controller).
 - Randevu çakışması: `yeniBas < eskiBitis && eskiBas < yeniBitis`, sadece Bekliyor/Onaylandı randevular,
   hizmet süresi dahil, hekimin müsaitlik aralığı içinde olmalı. Randevu, süre ve ücretin kopyasını saklar.
@@ -44,7 +44,7 @@
 |---|---|---|---|
 | 1 | Repo, README, .NET 10 MVC iskeleti, notlar | ✅ | 2026-12-01 |
 | 2 | Entity modelleri, DbContext, LocalDB, ilk migration, seed | ✅ | 2026-12-02 |
-| 3 | Identity: roller, admin seed, kayıt/giriş (AccountController) | ⏳ | |
+| 3 | Identity: roller, admin seed, kayıt/giriş (HesapController) | ✅ | 2026-12-03 |
 | 4 | Admin paneli: Hizmet + Veteriner CRUD, müsaitlik, veteriner-hizmet | ⏳ | |
 | 5 | Üye: EvcilHayvan + AsiKaydi CRUD, sahiplik kontrolü | ⏳ | |
 | 6 | RandevuService: müsaitlik + çakışma kontrolü | ⏳ | |
@@ -59,8 +59,15 @@ Bir gün bittiğinde: tabloyu güncelle, `notlar/gun-XX` yaz, build al, uygulama
 - `Models/`: Kullanici (IdentityUser), Klinik, Hizmet, Veteriner, Musaitlik, EvcilHayvan, AsiKaydi, Randevu, RandevuDurumu (enum)
 - `Data/UygulamaDbContext.cs` (IdentityDbContext<Kullanici>): ilişkiler, silme davranışları, seed (1 klinik, 6 hizmet, 3 hekim, 15 müsaitlik, 9 hekim-hizmet)
 - `Data/Migrations/`: IlkKurulum. Veritabanı adı: VeterinerKlinikDb. Bağlantı dizesi: appsettings.json "VarsayilanBaglanti"
-- Gün 3 için not: `AddIdentity` henüz Program.cs'te YOK; roller + admin seed (UserManager ile) + AccountController yazılacak.
-  Seed hekimlerin (Id 1-3) `KullaniciId`'si boş; Gün 3'te her birine Veteriner rolünde hesap açılıp bağlanabilir.
+- `Models/Roller.cs`: rol sabitleri (Admin, Veteriner, Uye) — rol adı string olarak elle yazılmaz, `Roller.X` kullanılır.
+- `Data/VeriTohumlayici.cs`: açılışta MigrateAsync + roller + hesaplar ("yoksa oluştur"). Deneme hesapları:
+  admin `b241200058@sakarya.edu.tr`/`sau` · hekimler `ayse.yilmaz|mehmet.kaya|zeynep.demir@vetklinik.com`/`vet123`
+  (Veteriner Id 1-3'e bağlı) · üye `uye@ornek.com`/`uye123` (kedisi "Pamuk" + 2 aşı kaydı).
+- `ViewModels/`: GirisViewModel, KayitViewModel. `Views/Shared/_GirisPartial.cshtml`: menüde ad + rol + çıkış.
+- Layout `TempData["Mesaj"]` varsa yeşil uyarı gösterir (PRG sonrası mesajlar için bunu kullan).
+- Program.cs: WebEncoderOptions UnicodeRanges.All (Türkçe karakterler kodlanmasın).
+- Test yöntemi: uygulamayı arka planda başlat, PowerShell `Invoke-WebRequest` + WebSession ile anti-forgery token'ı
+  sayfadan alıp form POST et. PS 5.1 betiklerini BOM'lu UTF-8 kaydet. Test verisini sonra sil.
 
 ## Komutlar
 - İlk kurulum (yeni bilgisayar): `dotnet tool restore` → `dotnet ef database update --project VeterinerKlinik`

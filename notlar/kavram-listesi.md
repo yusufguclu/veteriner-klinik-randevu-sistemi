@@ -32,6 +32,11 @@
 - [ ] Şifre hash'leme (neden düz metin saklanmaz)
 - [ ] Roller ve `[Authorize(Roles = "...")]`
 - [ ] Anti-forgery token (CSRF) — `[ValidateAntiForgeryToken]`
+- [ ] ViewModel ve over-posting (formu entity'ye doğrudan bağlamamak)
+- [ ] İstemci tarafı (jQuery Validation) ve sunucu tarafı (`ModelState.IsValid`) doğrulama
+- [ ] Açık yönlendirme (open redirect) ve `Url.IsLocalUrl`
+- [ ] Post-Redirect-Get ve `TempData`
+- [ ] Partial view (`_GirisPartial`), `@inject`
 
 ## Gün 4-5 — CRUD ve güvenlik
 - [ ] CRUD = Create, Read, Update, Delete; her birinin GET/POST action'ları

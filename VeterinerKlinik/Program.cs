@@ -7,14 +7,23 @@
 //      isteği bu satırlardan YUKARIDAN AŞAĞIYA sırayla geçer. Sıra önemlidir!
 // =====================================================================
 
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinik.Data;
+using VeterinerKlinik.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // ---------- 1) SERVİS KAYDI (DI) ----------
 // MVC'nin Controller + View (Razor) altyapısını ekler.
 builder.Services.AddControllersWithViews();
+
+// Razor varsayılan olarak ASCII dışı karakterleri kodlar ("ö" -> "&#xF6;").
+// Tarayıcı yine doğru gösterir ama sayfa kaynağı okunaksız olur. Türkçe karakterler
+// olduğu gibi yazılsın diye tüm Unicode aralıklarına izin veriyoruz.
+// (Güvenlik etkilenmez: <, >, ", & gibi tehlikeli karakterler yine kodlanır.)
+builder.Services.Configure<Microsoft.Extensions.WebEncoders.WebEncoderOptions>(options =>
+    options.TextEncoderSettings = new System.Text.Encodings.Web.TextEncoderSettings(System.Text.Unicode.UnicodeRanges.All));
 
 // Veritabanı: UygulamaDbContext'i DI konteynerine kaydediyoruz.
 // Bağlantı dizesi appsettings.json içindeki "ConnectionStrings:VarsayilanBaglanti"dan okunur.
@@ -24,7 +33,42 @@ var baglantiDizesi = builder.Configuration.GetConnectionString("VarsayilanBaglan
     ?? throw new InvalidOperationException("Bağlantı dizesi 'VarsayilanBaglanti' bulunamadı.");
 builder.Services.AddDbContext<UygulamaDbContext>(options => options.UseSqlServer(baglantiDizesi));
 
+// Identity: kullanıcı / rol / şifre / oturum altyapısı.
+//  - Kullanici: bizim kullanıcı sınıfımız, IdentityRole: hazır rol sınıfı.
+//  - AddEntityFrameworkStores: kullanıcıları ve rolleri UygulamaDbContext üzerinden
+//    veritabanında (AspNetUsers, AspNetRoles...) sakla.
+builder.Services.AddIdentity<Kullanici, IdentityRole>(options =>
+    {
+        // Ödev, admin şifresinin "sau" olmasını istiyor. Varsayılan kurallar
+        // (en az 6 karakter, büyük harf, rakam, sembol) bunu reddeder. Bu yüzden
+        // kuralları BİLEREK gevşetiyoruz. Gerçek bir sistemde bunu yapmazdık.
+        options.Password.RequiredLength = 3;
+        options.Password.RequireDigit = false;
+        options.Password.RequireUppercase = false;
+        options.Password.RequireLowercase = false;
+        options.Password.RequireNonAlphanumeric = false;
+        options.Password.RequiredUniqueChars = 1;
+
+        // Aynı e-posta ile iki hesap açılamasın.
+        options.User.RequireUniqueEmail = true;
+    })
+    .AddEntityFrameworkStores<UygulamaDbContext>()
+    .AddDefaultTokenProviders();
+
+// Oturum çerezi (cookie) ayarları: giriş yapmamış biri [Authorize] olan bir sayfaya
+// giderse LoginPath'e, rolü yetmiyorsa AccessDeniedPath'e yönlendirilir.
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/Hesap/Giris";
+    options.AccessDeniedPath = "/Hesap/ErisimEngellendi";
+    options.ExpireTimeSpan = TimeSpan.FromHours(8);
+});
+
 var app = builder.Build();
+
+// Uygulama açılırken: bekleyen migration'ları uygula, rolleri ve başlangıç
+// kullanıcılarını oluştur (yoksa). Ayrıntılar Data/VeriTohumlayici.cs içinde.
+await VeriTohumlayici.TohumlaAsync(app.Services);
 
 // ---------- 2) MIDDLEWARE HATTI ----------
 if (!app.Environment.IsDevelopment())
@@ -38,7 +82,10 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();   // http:// isteklerini https:// adresine yönlendirir.
 app.UseRouting();            // URL'ye bakıp hangi controller/action'a gideceğini belirler.
 
-app.UseAuthorization();      // [Authorize] etiketlerini kontrol eder (Gün 3'te Authentication da eklenecek).
+// SIRA ÖNEMLİ: Önce "kimsin?" (Authentication: çerezi okuyup kullanıcıyı tanır),
+// sonra "yetkin var mı?" (Authorization: [Authorize] ve rolleri kontrol eder).
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapStaticAssets();       // wwwroot içindeki css/js/resim dosyalarını sunar.
 
