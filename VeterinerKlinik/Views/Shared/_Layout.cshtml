@@ -27,12 +27,22 @@
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Gizlilik</a>
                         </li>
                     </ul>
+                    @* Sağ taraf: giriş yapılmışsa ad + rol + çıkış, yapılmamışsa Giriş/Kayıt linkleri *@
+                    <partial name="_GirisPartial" />
                 </div>
             </div>
         </nav>
     </header>
     <div class="container">
         <main role="main" class="pb-3">
+            @* TempData: bir yönlendirmeden SONRAKİ isteğe tek seferlik mesaj taşır (ör. "Kaydınız oluşturuldu"). *@
+            @if (TempData["Mesaj"] is string mesaj)
+            {
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    @mesaj
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+                </div>
+            }
             @RenderBody()
         </main>
     </div>
