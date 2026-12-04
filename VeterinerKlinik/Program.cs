@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinik.Data;
 using VeterinerKlinik.Models;
+using VeterinerKlinik.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -64,6 +65,12 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.ExpireTimeSpan = TimeSpan.FromHours(8);
 });
 
+// Servis katmanı (iş kuralları). AddScoped: her HTTP isteği için BİR örnek oluşturulur
+// ve o istek boyunca paylaşılır (DbContext de Scoped olduğu için servisler de Scoped olmalı).
+builder.Services.AddScoped<HizmetService>();
+builder.Services.AddScoped<VeterinerService>();
+builder.Services.AddScoped<KlinikService>();
+
 var app = builder.Build();
 
 // Uygulama açılırken: bekleyen migration'ları uygula, rolleri ve başlangıç
@@ -79,6 +86,18 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+// KÜLTÜR (dil/bölge) AYARI: Uygulama hangi bilgisayarda çalışırsa çalışsın Türkçe (tr-TR) olsun.
+//  - Ekranda: 1.250,50 ₺ , 04.12.2026 , "Pazartesi" gibi Türkçe biçimler.
+//  - Formdan gelen sayılar: "750,50" virgüllü ondalık olarak okunur.
+// Bunu sabitlemeseydik, İngilizce bir sunucuda "750,50" -> 75050 gibi yanlış okunabilirdi.
+var turkce = new System.Globalization.CultureInfo("tr-TR");
+app.UseRequestLocalization(new RequestLocalizationOptions
+{
+    DefaultRequestCulture = new Microsoft.AspNetCore.Localization.RequestCulture(turkce),
+    SupportedCultures = [turkce],
+    SupportedUICultures = [turkce]
+});
+
 app.UseHttpsRedirection();   // http:// isteklerini https:// adresine yönlendirir.
 app.UseRouting();            // URL'ye bakıp hangi controller/action'a gideceğini belirler.
 
@@ -88,6 +107,13 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();       // wwwroot içindeki css/js/resim dosyalarını sunar.
+
+// AREA rotası: /Admin/Hizmet/Duzenle/3  ->  Areas/Admin içindeki HizmetController.Duzenle(3)
+// "{area:exists}" -> sadece gerçekten var olan bir area adıyla eşleşir.
+// Varsayılan rotadan ÖNCE yazılmalı (rotalar sırayla denenir, ilk eşleşen kazanır).
+app.MapControllerRoute(
+    name: "areas",
+    pattern: "{area:exists}/{controller=Panel}/{action=Index}/{id?}");
 
 // Varsayılan rota: /{controller}/{action}/{id?}
 // Örnek: /Hayvan/Detay/5  ->  HayvanController.Detay(id: 5)

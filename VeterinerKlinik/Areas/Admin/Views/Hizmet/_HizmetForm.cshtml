@@ -1,0 +1,30 @@
+@* Ekle ve Düzenle sayfalarının ORTAK form alanları. Aynı HTML'i iki kez yazmamak için partial view. *@
+@model Hizmet
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+<div class="mb-3">
+    <label asp-for="Ad" class="form-label"></label>
+    <input asp-for="Ad" class="form-control" />
+    <span asp-validation-for="Ad" class="text-danger small"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Aciklama" class="form-label"></label>
+    <textarea asp-for="Aciklama" class="form-control" rows="2"></textarea>
+    <span asp-validation-for="Aciklama" class="text-danger small"></span>
+</div>
+
+<div class="row">
+    <div class="col-sm-6 mb-3">
+        <label asp-for="SureDakika" class="form-label"></label>
+        <input asp-for="SureDakika" class="form-control" />
+        <span asp-validation-for="SureDakika" class="text-danger small"></span>
+    </div>
+    <div class="col-sm-6 mb-3">
+        <label asp-for="Ucret" class="form-label"></label>
+        @* decimal alanlar type="text" olarak üretilir; Türkçe'de ondalık ayırıcı virgüldür: 750,50 *@
+        <input asp-for="Ucret" class="form-control" placeholder="örn. 750,00" />
+        <span asp-validation-for="Ucret" class="text-danger small"></span>
+    </div>
+</div>

@@ -26,3 +26,4 @@ Kodu DEĞİŞTİRME, sadece anlat.
 - [gun-01-proje-iskeleti.md](gun-01-proje-iskeleti.md) — HTTP, MVC, Program.cs, Git
 - [gun-02-veritabani-ef-core.md](gun-02-veritabani-ef-core.md) — Veritabanı, EF Core, Migration, ilişkiler, SSMS rehberi, ER diyagramı
 - [gun-03-identity-giris-kayit.md](gun-03-identity-giris-kayit.md) — Identity, roller, şifre hash, cookie, CSRF, kayıt/giriş, deneme hesapları
+- [gun-04-admin-paneli-crud.md](gun-04-admin-paneli-crud.md) — Admin area, CRUD, servis katmanı, çoka-çok güncelleme, aralık çakışması, tr-TR kültür

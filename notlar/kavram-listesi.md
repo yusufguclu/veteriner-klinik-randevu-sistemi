@@ -46,6 +46,12 @@
 - [ ] Post-Redirect-Get deseni
 - [ ] **IDOR**: id değiştirerek başkasının verisine erişme açığı ve sahiplik kontrolü
 - [ ] Servis katmanı: iş kuralları neden controller'da değil?
+- [ ] DI yaşam süreleri: Scoped / Transient / Singleton
+- [ ] `[Bind]` ile over-posting koruması; onay kutularının `List<int>`'e bağlanması
+- [ ] EF: `Include`, `FindAsync`, `AnyAsync`, `Contains` (IN), change tracking, çoka-çok güncelleme
+- [ ] İç içe layout, `@section`, partial form (DRY)
+- [ ] Kültür (tr-TR): sayı/tarih biçimleri, `UseRequestLocalization`
+- [ ] `NotFound()` (404), `BadRequest()` (400) dönüşleri
 
 ## Gün 6-7 — Randevu mantığı
 - [ ] Zaman aralığı çakışma formülü

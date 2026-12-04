@@ -26,6 +26,14 @@
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Gizlilik</a>
                         </li>
+                        @* Menü linki sadece Admin'e görünür. AMA asıl koruma bu değil: linki gizlemek
+                           güvenlik sağlamaz, adresi bilen yazabilir. Asıl koruma controller'daki [Authorize]. *@
+                        @if (User.IsInRole(Roller.Admin))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-danger fw-semibold" asp-area="Admin" asp-controller="Panel" asp-action="Index">Admin Paneli</a>
+                            </li>
+                        }
                     </ul>
                     @* Sağ taraf: giriş yapılmışsa ad + rol + çıkış, yapılmamışsa Giriş/Kayıt linkleri *@
                     <partial name="_GirisPartial" />
@@ -40,6 +48,13 @@
             {
                 <div class="alert alert-success alert-dismissible fade show" role="alert">
                     @mesaj
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
+                </div>
+            }
+            @if (TempData["Hata"] is string hataMesaji)
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    @hataMesaji
                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Kapat"></button>
                 </div>
             }

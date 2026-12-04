@@ -45,7 +45,7 @@
 | 1 | Repo, README, .NET 10 MVC iskeleti, notlar | ✅ | 2026-12-01 |
 | 2 | Entity modelleri, DbContext, LocalDB, ilk migration, seed | ✅ | 2026-12-02 |
 | 3 | Identity: roller, admin seed, kayıt/giriş (HesapController) | ✅ | 2026-12-03 |
-| 4 | Admin paneli: Hizmet + Veteriner CRUD, müsaitlik, veteriner-hizmet | ⏳ | |
+| 4 | Admin paneli: Hizmet + Veteriner CRUD, müsaitlik, veteriner-hizmet | ✅ | 2026-12-04 |
 | 5 | Üye: EvcilHayvan + AsiKaydi CRUD, sahiplik kontrolü | ⏳ | |
 | 6 | RandevuService: müsaitlik + çakışma kontrolü | ⏳ | |
 | 7 | Randevu ekranları, onay/red, veteriner paneli, muayene notu | ⏳ | |
@@ -66,6 +66,16 @@ Bir gün bittiğinde: tabloyu güncelle, `notlar/gun-XX` yaz, build al, uygulama
 - `ViewModels/`: GirisViewModel, KayitViewModel. `Views/Shared/_GirisPartial.cshtml`: menüde ad + rol + çıkış.
 - Layout `TempData["Mesaj"]` varsa yeşil uyarı gösterir (PRG sonrası mesajlar için bunu kullan).
 - Program.cs: WebEncoderOptions UnicodeRanges.All (Türkçe karakterler kodlanmasın).
+- `Services/` (AddScoped, interface YOK): `IslemSonucu` (Basarili/Hata; iş kuralı ihlalleri exception değil bununla döner),
+  `HizmetService`, `VeterinerService` (hesap açma, hizmet çoka-çok güncelleme, müsaitlik kuralları: bitiş>başlangıç,
+  klinik saatleri içinde, aynı gün çakışma yok), `KlinikService` (tek satır klinik + panel özeti).
+- `Areas/Admin/`: `AdminTemelController` ([Area]+[Authorize(Roles=Admin)], tüm admin controller'ları bundan türer),
+  Panel, Hizmet (entity + [Bind]), Veteriner (VeterinerFormViewModel; Detay sayfasında müsaitlik ekle/sil), Klinik.
+  View'lar `_AdminLayout` (iç içe layout) kullanır. Silme: GET onay sayfası + POST `SilOnay` ([ActionName("Sil")]).
+- Layout: `TempData["Mesaj"]` yeşil, `TempData["Hata"]` kırmızı. Menüde "Admin Paneli" linki sadece Admin'e.
+- Kültür tr-TR sabit (UseRequestLocalization). decimal input'lar virgüllü ("750,50"); `_ValidationScriptsPartial`
+  jQuery Validation number/range metodlarını virgülü kabul edecek şekilde ezer. TimeOnly input: `type="time"` + `value="HH:mm"`.
+- Gün adları: `CultureInfo.CurrentCulture.DateTimeFormat.GetDayName(gun)`; hafta Pazartesi'den başlatılarak listelenir.
 - Test yöntemi: uygulamayı arka planda başlat, PowerShell `Invoke-WebRequest` + WebSession ile anti-forgery token'ı
   sayfadan alıp form POST et. PS 5.1 betiklerini BOM'lu UTF-8 kaydet. Test verisini sonra sil.
 

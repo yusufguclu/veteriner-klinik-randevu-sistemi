@@ -1,0 +1,44 @@
+@model Klinik
+@{
+    ViewData["Title"] = "Klinik Bilgileri";
+}
+
+<div class="card" style="max-width: 640px">
+    <div class="card-body">
+        <h2 class="h5 mb-3">Klinik Bilgileri ve Çalışma Saatleri</h2>
+        <form asp-action="Duzenle" method="post">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+            <div class="mb-3">
+                <label asp-for="Ad" class="form-label"></label>
+                <input asp-for="Ad" class="form-control" />
+                <span asp-validation-for="Ad" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Adres" class="form-label"></label>
+                <input asp-for="Adres" class="form-control" />
+            </div>
+            <div class="mb-3">
+                <label asp-for="Telefon" class="form-label"></label>
+                <input asp-for="Telefon" class="form-control" />
+            </div>
+            <div class="row">
+                <div class="col-6 mb-3">
+                    <label asp-for="AcilisSaati" class="form-label"></label>
+                    @* TimeOnly için tarayıcının saat seçicisi (type="time") kullanılıyor; değer "09:00" biçiminde gider. *@
+                    <input asp-for="AcilisSaati" type="time" class="form-control" value="@Model.AcilisSaati.ToString("HH:mm")" />
+                </div>
+                <div class="col-6 mb-3">
+                    <label asp-for="KapanisSaati" class="form-label"></label>
+                    <input asp-for="KapanisSaati" type="time" class="form-control" value="@Model.KapanisSaati.ToString("HH:mm")" />
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Kaydet</button>
+            <a class="btn btn-link" asp-controller="Panel" asp-action="Index">Vazgeç</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
