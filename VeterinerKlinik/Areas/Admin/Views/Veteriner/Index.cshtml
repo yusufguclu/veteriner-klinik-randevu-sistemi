@@ -1,0 +1,48 @@
+@model IEnumerable<Veteriner>
+@{
+    ViewData["Title"] = "Hekimler";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h5 mb-0">Veteriner Hekimler</h2>
+    <a class="btn btn-primary btn-sm" asp-action="Ekle">+ Yeni Hekim</a>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-hover align-middle">
+        <thead class="table-light">
+            <tr>
+                <th>Hekim</th>
+                <th>Verdiği Hizmetler</th>
+                <th>Giriş Hesabı</th>
+                <th class="text-end">İşlemler</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var v in Model)
+            {
+                <tr>
+                    <td>
+                        <a class="fw-semibold" asp-action="Detay" asp-route-id="@v.Id">@v.AdSoyad</a>
+                        <div class="small text-muted">@v.Uzmanlik</div>
+                    </td>
+                    <td>
+                        @foreach (var h in v.Hizmetler.OrderBy(h => h.Ad))
+                        {
+                            <span class="badge text-bg-light border me-1">@h.Ad</span>
+                        }
+                    </td>
+                    <td class="small">
+                        @if (v.Kullanici != null) { @v.Kullanici.Email }
+                        else { <span class="text-muted">— yok —</span> }
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a class="btn btn-sm btn-outline-primary" asp-action="Detay" asp-route-id="@v.Id">Çalışma Saatleri</a>
+                        <a class="btn btn-sm btn-outline-secondary" asp-action="Duzenle" asp-route-id="@v.Id">Düzenle</a>
+                        <a class="btn btn-sm btn-outline-danger" asp-action="Sil" asp-route-id="@v.Id">Sil</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

@@ -1,0 +1,23 @@
+@{
+    // İÇ İÇE LAYOUT: Bu layout'un kendisi de ana layout'u (menü, footer) kullanır.
+    // Böylece admin sayfalarına sadece üstteki admin sekmelerini eklemiş oluyoruz.
+    Layout = "/Views/Shared/_Layout.cshtml";
+    var aktif = ViewContext.RouteData.Values["controller"]?.ToString();
+}
+
+<div class="d-flex flex-wrap align-items-center justify-content-between mb-3">
+    <h1 class="h4 mb-2 mb-md-0">⚙️ Admin Paneli</h1>
+    <ul class="nav nav-pills small">
+        <li class="nav-item"><a class="nav-link @(aktif == "Panel" ? "active" : "")" asp-area="Admin" asp-controller="Panel" asp-action="Index">Özet</a></li>
+        <li class="nav-item"><a class="nav-link @(aktif == "Hizmet" ? "active" : "")" asp-area="Admin" asp-controller="Hizmet" asp-action="Index">Hizmetler</a></li>
+        <li class="nav-item"><a class="nav-link @(aktif == "Veteriner" ? "active" : "")" asp-area="Admin" asp-controller="Veteriner" asp-action="Index">Hekimler</a></li>
+        <li class="nav-item"><a class="nav-link @(aktif == "Klinik" ? "active" : "")" asp-area="Admin" asp-controller="Klinik" asp-action="Duzenle">Klinik</a></li>
+    </ul>
+</div>
+
+@RenderBody()
+
+@* Alt sayfalardaki "Scripts" bölümünü (ör. doğrulama scriptleri) ana layout'a aktar. *@
+@section Scripts {
+    @await RenderSectionAsync("Scripts", required: false)
+}

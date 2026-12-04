@@ -1,0 +1,24 @@
+@model Hizmet
+@{
+    ViewData["Title"] = "Hizmeti Sil";
+}
+
+<div class="card border-danger" style="max-width: 640px">
+    <div class="card-body">
+        <h2 class="h5 text-danger">Bu hizmeti silmek istediğinize emin misiniz?</h2>
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+        <dl class="row mb-3">
+            <dt class="col-sm-4">Hizmet</dt><dd class="col-sm-8">@Model.Ad</dd>
+            <dt class="col-sm-4">Süre</dt><dd class="col-sm-8">@Model.SureDakika dk</dd>
+            <dt class="col-sm-4">Ücret</dt><dd class="col-sm-8">@Model.Ucret.ToString("C")</dd>
+            <dt class="col-sm-4">Veren hekimler</dt>
+            <dd class="col-sm-8">@(Model.Veterinerler.Any() ? string.Join(", ", Model.Veterinerler.Select(v => v.AdSoyad)) : "—")</dd>
+        </dl>
+
+        <form asp-action="Sil" asp-route-id="@Model.Id" method="post">
+            <button type="submit" class="btn btn-danger">Evet, sil</button>
+            <a class="btn btn-link" asp-action="Index">Vazgeç</a>
+        </form>
+    </div>
+</div>

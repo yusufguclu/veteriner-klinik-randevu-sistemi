@@ -1,0 +1,40 @@
+@{
+    ViewData["Title"] = "Admin Paneli";
+    var ozet = ((int Hizmet, int Veteriner, int Uye, int Hayvan, int BekleyenRandevu))ViewBag.Ozet;
+    var klinik = (Klinik)ViewBag.Klinik;
+    var kartlar = new[]
+    {
+        ("Hizmet", ozet.Hizmet, "Hizmet", "primary"),
+        ("Hekim", ozet.Veteriner, "Veteriner", "success"),
+        ("Üye", ozet.Uye, "", "info"),
+        ("Evcil Hayvan", ozet.Hayvan, "", "secondary"),
+        ("Bekleyen Randevu", ozet.BekleyenRandevu, "", "warning"),
+    };
+}
+
+<div class="row g-3 mb-4">
+    @foreach (var (baslik, sayi, controller, renk) in kartlar)
+    {
+        <div class="col-6 col-md-4 col-lg">
+            <div class="card border-@renk h-100">
+                <div class="card-body text-center">
+                    <div class="display-6 fw-semibold text-@renk">@sayi</div>
+                    <div class="small text-muted">@baslik</div>
+                    @if (controller != "")
+                    {
+                        <a class="stretched-link" asp-controller="@controller" asp-action="Index"></a>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <h2 class="h6">@klinik.Ad</h2>
+        <p class="mb-1 small text-muted">@klinik.Adres · @klinik.Telefon</p>
+        <p class="mb-2">Çalışma saatleri: <strong>@klinik.AcilisSaati.ToString("HH:mm") – @klinik.KapanisSaati.ToString("HH:mm")</strong></p>
+        <a class="btn btn-sm btn-outline-primary" asp-controller="Klinik" asp-action="Duzenle">Klinik bilgilerini düzenle</a>
+    </div>
+</div>

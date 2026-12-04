@@ -1,0 +1,64 @@
+@model VeterinerFormViewModel
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <label asp-for="AdSoyad" class="form-label"></label>
+        <input asp-for="AdSoyad" class="form-control" placeholder="Dr. Ad Soyad" />
+        <span asp-validation-for="AdSoyad" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6 mb-3">
+        <label asp-for="Telefon" class="form-label"></label>
+        <input asp-for="Telefon" class="form-control" />
+        <span asp-validation-for="Telefon" class="text-danger small"></span>
+    </div>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Uzmanlik" class="form-label"></label>
+    <input asp-for="Uzmanlik" class="form-control" placeholder="örn. Küçük Hayvan, Cerrahi" />
+    <span asp-validation-for="Uzmanlik" class="text-danger small"></span>
+</div>
+
+<fieldset class="mb-3">
+    <legend class="form-label fs-6">Verebildiği Hizmetler</legend>
+    @* Onay kutularının hepsi AYNI name'e (SeciliHizmetIdleri) sahip. İşaretlenenlerin value'ları
+       forma "SeciliHizmetIdleri=1&SeciliHizmetIdleri=3" diye gider; model binding bunu List<int>'e çevirir. *@
+    <div class="row">
+        @foreach (var h in Model.TumHizmetler)
+        {
+            <div class="col-sm-6">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="SeciliHizmetIdleri" value="@h.Id" id="hizmet_@h.Id"
+                           checked="@Model.SeciliHizmetIdleri.Contains(h.Id)" />
+                    <label class="form-check-label" for="hizmet_@h.Id">@h.Ad <span class="text-muted small">(@h.SureDakika dk)</span></label>
+                </div>
+            </div>
+        }
+    </div>
+</fieldset>
+
+<fieldset class="border rounded p-3 mb-3">
+    <legend class="float-none w-auto px-2 fs-6 mb-0">Giriş Hesabı</legend>
+    @if (Model.MevcutHesapEmail != null)
+    {
+        <p class="mb-0">Bu hekim <strong>@Model.MevcutHesapEmail</strong> hesabıyla giriş yapıyor.</p>
+    }
+    else
+    {
+        <p class="small text-muted">İsteğe bağlı. Doldurulursa hekim için <em>Veteriner</em> rolünde bir hesap açılır; hekim kendi randevularını bu hesapla yönetir.</p>
+        <div class="row">
+            <div class="col-md-6 mb-2">
+                <label asp-for="Email" class="form-label"></label>
+                <input asp-for="Email" class="form-control" autocomplete="off" />
+                <span asp-validation-for="Email" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6 mb-2">
+                <label asp-for="Sifre" class="form-label"></label>
+                <input asp-for="Sifre" class="form-control" autocomplete="new-password" />
+                <span asp-validation-for="Sifre" class="text-danger small"></span>
+            </div>
+        </div>
+    }
+</fieldset>
