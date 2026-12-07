@@ -1,0 +1,19 @@
+@model AsiKaydiFormViewModel
+@{
+    ViewData["Title"] = "Aşı Kaydı Ekle";
+}
+
+<div class="card" style="max-width: 640px">
+    <div class="card-body">
+        <h1 class="h5 mb-3">💉 @Model.HayvanAdi için aşı kaydı ekle</h1>
+        <form asp-action="Ekle" method="post">
+            <partial name="_AsiKaydiForm" model="Model" />
+            <button type="submit" class="btn btn-primary">Kaydet</button>
+            <a class="btn btn-link" asp-controller="EvcilHayvan" asp-action="Detay" asp-route-id="@Model.EvcilHayvanId">Vazgeç</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

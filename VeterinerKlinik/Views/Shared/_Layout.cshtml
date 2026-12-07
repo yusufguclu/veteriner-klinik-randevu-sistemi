@@ -26,6 +26,12 @@
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Gizlilik</a>
                         </li>
+                        @if (User.IsInRole(Roller.Uye))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark fw-semibold" asp-area="" asp-controller="EvcilHayvan" asp-action="Index">🐾 Hayvanlarım</a>
+                            </li>
+                        }
                         @* Menü linki sadece Admin'e görünür. AMA asıl koruma bu değil: linki gizlemek
                            güvenlik sağlamaz, adresi bilen yazabilir. Asıl koruma controller'daki [Authorize]. *@
                         @if (User.IsInRole(Roller.Admin))
