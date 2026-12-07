@@ -6,4 +6,13 @@
     <h1 class="display-5">Veteriner Kliniği</h1>
     <p class="lead">Randevu ve hasta takip sistemine hoş geldiniz.</p>
     <p class="text-muted">Evcil hayvanlarınızı kaydedin, aşı takvimini izleyin ve uygun hekimden randevu alın.</p>
+    @if (User.IsInRole(Roller.Uye))
+    {
+        <a class="btn btn-primary" asp-controller="EvcilHayvan" asp-action="Index">🐾 Hayvanlarıma git</a>
+    }
+    else if (User.Identity?.IsAuthenticated != true)
+    {
+        <a class="btn btn-primary" asp-controller="Hesap" asp-action="Kayit">Üye ol</a>
+        <a class="btn btn-outline-secondary" asp-controller="Hesap" asp-action="Giris">Giriş yap</a>
+    }
 </div>

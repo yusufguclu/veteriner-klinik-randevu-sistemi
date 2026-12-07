@@ -46,7 +46,7 @@
 | 2 | Entity modelleri, DbContext, LocalDB, ilk migration, seed | ✅ | 2026-12-02 |
 | 3 | Identity: roller, admin seed, kayıt/giriş (HesapController) | ✅ | 2026-12-03 |
 | 4 | Admin paneli: Hizmet + Veteriner CRUD, müsaitlik, veteriner-hizmet | ✅ | 2026-12-04 |
-| 5 | Üye: EvcilHayvan + AsiKaydi CRUD, sahiplik kontrolü | ⏳ | |
+| 5 | Üye: EvcilHayvan + AsiKaydi CRUD, sahiplik kontrolü | ✅ | 2026-12-08 |
 | 6 | RandevuService: müsaitlik + çakışma kontrolü | ⏳ | |
 | 7 | Randevu ekranları, onay/red, veteriner paneli, muayene notu | ⏳ | |
 | 8 | REST API + DTO + LINQ raporları + jQuery AJAX | ⏳ | |
@@ -72,6 +72,15 @@ Bir gün bittiğinde: tabloyu güncelle, `notlar/gun-XX` yaz, build al, uygulama
 - `Areas/Admin/`: `AdminTemelController` ([Area]+[Authorize(Roles=Admin)], tüm admin controller'ları bundan türer),
   Panel, Hizmet (entity + [Bind]), Veteriner (VeterinerFormViewModel; Detay sayfasında müsaitlik ekle/sil), Klinik.
   View'lar `_AdminLayout` (iç içe layout) kullanır. Silme: GET onay sayfası + POST `SilOnay` ([ActionName("Sil")]).
+- Üye tarafı (Gün 5): `Controllers/UyeTemelController` ([Authorize(Roles=Uye)] + `KullaniciId` claim'den),
+  `EvcilHayvanController` (Index/Detay/Ekle/Duzenle/Sil), `AsiKaydiController` (Ekle?hayvanId=/Duzenle/Sil; liste hayvan Detay'ında).
+  `EvcilHayvanService`/`AsiKaydiService`: her metod kullaniciId alır, sorguda `SahipId == kullaniciId` (aşıda `a.EvcilHayvan.SahipId`).
+  Başkasının kaydı = 404. `IslemSonucu.Bulunamadi(...)` → `KayitYok=true` (controller 404; API'de 404/400 ayrımı için).
+  ViewModel'ler: `EvcilHayvanFormViewModel` (IFormFile Fotograf, DateOnly?/decimal? + [Required]), `AsiKaydiFormViewModel`.
+  Fotoğraf: wwwroot/uploads/hayvanlar/<guid>.ext (gitignore'da), jpg/png/webp ≤2MB; `app.UseStaticFiles()` bu yüzden eklendi.
+  Randevusu olan hayvan silinemez (Randevu→EvcilHayvan cascade). `EvcilHayvan.YasMetni()` metodu.
+- Test: HttpClient (CookieContainer, AllowAutoRedirect=false) + MultipartFormDataContent ile dosya yükleme; PS'de
+  `New-Object T -ArgumentList $a, ([string]$b)` (parantezsiz cast argüman modunda bozuluyor).
 - Layout: `TempData["Mesaj"]` yeşil, `TempData["Hata"]` kırmızı. Menüde "Admin Paneli" linki sadece Admin'e.
 - Kültür tr-TR sabit (UseRequestLocalization). decimal input'lar virgüllü ("750,50"); `_ValidationScriptsPartial`
   jQuery Validation number/range metodlarını virgülü kabul edecek şekilde ezer. TimeOnly input: `type="time"` + `value="HH:mm"`.

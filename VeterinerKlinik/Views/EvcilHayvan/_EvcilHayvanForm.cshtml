@@ -1,0 +1,63 @@
+@* Ekle ve Düzenle sayfalarının ortak alanları. *@
+@model EvcilHayvanFormViewModel
+@{
+    // Tarayıcıdaki tarih seçici gelecek bir günü seçtirmesin (istemci tarafı kolaylık).
+    // Asıl kontrol yine sunucuda, serviste yapılıyor.
+    var bugun = DateTime.Today.ToString("yyyy-MM-dd");
+}
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+<div class="row">
+    <div class="col-sm-6 mb-3">
+        <label asp-for="Ad" class="form-label"></label>
+        <input asp-for="Ad" class="form-control" />
+        <span asp-validation-for="Ad" class="text-danger small"></span>
+    </div>
+    <div class="col-sm-6 mb-3">
+        <label asp-for="Tur" class="form-label"></label>
+        @* SelectList: string dizisini <option> etiketlerine çevirir. *@
+        <select asp-for="Tur" asp-items="@(new SelectList(EvcilHayvanFormViewModel.Turler))" class="form-select">
+            <option value="">-- Seçiniz --</option>
+        </select>
+        <span asp-validation-for="Tur" class="text-danger small"></span>
+    </div>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Irk" class="form-label"></label>
+    <input asp-for="Irk" class="form-control" placeholder="İsteğe bağlı, örn. Van Kedisi" />
+    <span asp-validation-for="Irk" class="text-danger small"></span>
+</div>
+
+<div class="row">
+    <div class="col-sm-6 mb-3">
+        <label asp-for="DogumTarihi" class="form-label"></label>
+        @* type="date": tarayıcının tarih seçicisi. Değeri her dilde "yyyy-MM-dd" biçiminde gönderir. *@
+        <input asp-for="DogumTarihi" type="date" class="form-control" max="@bugun" />
+        <span asp-validation-for="DogumTarihi" class="text-danger small"></span>
+    </div>
+    <div class="col-sm-6 mb-3">
+        <label asp-for="Kilo" class="form-label"></label>
+        <input asp-for="Kilo" class="form-control" placeholder="örn. 4,2" />
+        <span asp-validation-for="Kilo" class="text-danger small"></span>
+    </div>
+</div>
+
+<div class="mb-3">
+    <label asp-for="Fotograf" class="form-label"></label>
+    @if (Model.MevcutFotografYolu != null)
+    {
+        <div class="d-flex align-items-center gap-3 mb-2">
+            <img src="@Model.MevcutFotografYolu" alt="Mevcut fotoğraf" class="rounded" style="height: 80px" />
+            <div class="form-check">
+                <input asp-for="FotografiKaldir" class="form-check-input" />
+                <label asp-for="FotografiKaldir" class="form-check-label"></label>
+            </div>
+        </div>
+    }
+    @* type="file": dosya seçici. accept: seçim penceresinde sadece resimler görünsün (yine sunucuda kontrol ediliyor). *@
+    <input asp-for="Fotograf" type="file" accept=".jpg,.jpeg,.png,.webp" class="form-control" />
+    <div class="form-text">İsteğe bağlı. JPG, PNG veya WEBP, en fazla 2 MB.@(Model.MevcutFotografYolu != null ? " Yeni dosya seçerseniz eskisinin yerine geçer." : "")</div>
+    <span asp-validation-for="Fotograf" class="text-danger small"></span>
+</div>

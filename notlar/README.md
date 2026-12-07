@@ -27,3 +27,4 @@ Kodu DEĞİŞTİRME, sadece anlat.
 - [gun-02-veritabani-ef-core.md](gun-02-veritabani-ef-core.md) — Veritabanı, EF Core, Migration, ilişkiler, SSMS rehberi, ER diyagramı
 - [gun-03-identity-giris-kayit.md](gun-03-identity-giris-kayit.md) — Identity, roller, şifre hash, cookie, CSRF, kayıt/giriş, deneme hesapları
 - [gun-04-admin-paneli-crud.md](gun-04-admin-paneli-crud.md) — Admin area, CRUD, servis katmanı, çoka-çok güncelleme, aralık çakışması, tr-TR kültür
+- [gun-05-evcil-hayvan-asi-sahiplik.md](gun-05-evcil-hayvan-asi-sahiplik.md) — IDOR ve sahiplik kontrolü, claim, 404 vs 403, dosya yükleme, evcil hayvan + aşı CRUD

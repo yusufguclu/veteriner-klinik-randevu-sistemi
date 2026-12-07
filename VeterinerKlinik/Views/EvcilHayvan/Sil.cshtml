@@ -1,0 +1,23 @@
+@model EvcilHayvan
+@{
+    ViewData["Title"] = $"{Model.Ad} - Sil";
+}
+
+<div class="card border-danger" style="max-width: 640px">
+    <div class="card-body">
+        <h1 class="h5 text-danger">@Model.Ad kaydını silmek istediğinize emin misiniz?</h1>
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+        <dl class="row mb-3">
+            <dt class="col-sm-4">Tür / Irk</dt><dd class="col-sm-8">@Model.Tur @(Model.Irk != null ? $"/ {Model.Irk}" : "")</dd>
+            <dt class="col-sm-4">Doğum tarihi</dt><dd class="col-sm-8">@Model.DogumTarihi.ToString("d")</dd>
+            <dt class="col-sm-4">Aşı kayıtları</dt><dd class="col-sm-8">@Model.AsiKayitlari.Count kayıt</dd>
+        </dl>
+        <p class="small text-muted">Hayvanla birlikte tüm aşı kayıtları ve fotoğrafı da silinir. Bu işlem geri alınamaz.</p>
+
+        <form asp-action="Sil" asp-route-id="@Model.Id" method="post">
+            <button type="submit" class="btn btn-danger">Evet, sil</button>
+            <a class="btn btn-link" asp-action="Detay" asp-route-id="@Model.Id">Vazgeç</a>
+        </form>
+    </div>
+</div>

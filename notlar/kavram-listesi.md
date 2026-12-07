@@ -52,6 +52,14 @@
 - [ ] İç içe layout, `@section`, partial form (DRY)
 - [ ] Kültür (tr-TR): sayı/tarih biçimleri, `UseRequestLocalization`
 - [ ] `NotFound()` (404), `BadRequest()` (400) dönüşleri
+- [ ] Claim: kullanıcı Id'si çerezden (`ClaimTypes.NameIdentifier`), formdan/adresten ASLA
+- [ ] Sahiplik kontrolü sorguda: `h.Id == id && h.SahipId == kullaniciId`; aşıda hayvan üzerinden (JOIN)
+- [ ] Neden 403 değil 404? (kaydın varlığını ele vermemek)
+- [ ] Gizli alan (hidden input) güvenilmez; POST'lar da korunmalı (sadece GET değil)
+- [ ] Dosya yükleme: `IFormFile`, `enctype="multipart/form-data"`, uzantı/boyut kontrolü, Guid dosya adı (path traversal)
+- [ ] `MapStaticAssets` vs `UseStaticFiles` (çalışma anında yüklenen dosyalar)
+- [ ] Nullable + `[Required]` (`DateOnly?`), `type="date"`, `SelectList`, `<datalist>`
+- [ ] Cascade silmenin tehlikesi: randevusu olan hayvanın silinmesini engellemek
 
 ## Gün 6-7 — Randevu mantığı
 - [ ] Zaman aralığı çakışma formülü

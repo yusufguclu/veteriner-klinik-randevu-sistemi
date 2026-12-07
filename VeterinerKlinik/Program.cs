@@ -70,6 +70,8 @@ builder.Services.ConfigureApplicationCookie(options =>
 builder.Services.AddScoped<HizmetService>();
 builder.Services.AddScoped<VeterinerService>();
 builder.Services.AddScoped<KlinikService>();
+builder.Services.AddScoped<EvcilHayvanService>();
+builder.Services.AddScoped<AsiKaydiService>();
 
 var app = builder.Build();
 
@@ -107,6 +109,11 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();       // wwwroot içindeki css/js/resim dosyalarını sunar.
+
+// MapStaticAssets sadece DERLEME anında wwwroot'ta olan dosyaları bilir (bir liste çıkarır).
+// Kullanıcının çalışma sırasında yüklediği hayvan fotoğrafları (wwwroot/uploads/...) o listede
+// yok; onları da sunabilmek için klasik statik dosya middleware'ini ekliyoruz.
+app.UseStaticFiles();
 
 // AREA rotası: /Admin/Hizmet/Duzenle/3  ->  Areas/Admin içindeki HizmetController.Duzenle(3)
 // "{area:exists}" -> sadece gerçekten var olan bir area adıyla eşleşir.

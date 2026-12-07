@@ -1,0 +1,56 @@
+@model IEnumerable<EvcilHayvan>
+@{
+    ViewData["Title"] = "Hayvanlarım";
+    var bugun = DateOnly.FromDateTime(DateTime.Today);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 mb-0">🐾 Hayvanlarım</h1>
+    <a class="btn btn-primary btn-sm" asp-action="Ekle">+ Yeni Hayvan</a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">
+        Henüz kayıtlı bir evcil hayvanınız yok. <a asp-action="Ekle" class="alert-link">İlk hayvanınızı ekleyin.</a>
+    </div>
+}
+
+<div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3">
+    @foreach (var h in Model)
+    {
+        // LINQ: bu hayvanın gelecekteki en yakın aşı dozu (yoksa null).
+        var sonrakiDoz = h.AsiKayitlari
+            .Where(a => a.SonrakiDozTarihi.HasValue)
+            .OrderBy(a => a.SonrakiDozTarihi)
+            .FirstOrDefault(a => a.SonrakiDozTarihi >= bugun);
+
+        <div class="col">
+            <div class="card h-100">
+                @if (h.FotografYolu != null)
+                {
+                    <img src="@h.FotografYolu" class="card-img-top" alt="@h.Ad" style="height: 180px; object-fit: cover" />
+                }
+                else
+                {
+                    <div class="card-img-top bg-light d-flex align-items-center justify-content-center display-4" style="height: 180px">🐾</div>
+                }
+                <div class="card-body">
+                    <h2 class="h5 card-title mb-1">@h.Ad</h2>
+                    <p class="text-muted small mb-2">@h.Tur@(h.Irk != null ? $" · {h.Irk}" : "") · @h.YasMetni() · @h.Kilo kg</p>
+                    <p class="small mb-0">
+                        💉 @h.AsiKayitlari.Count aşı kaydı
+                        @if (sonrakiDoz != null)
+                        {
+                            <br /><span>Sonraki doz: <strong>@sonrakiDoz.SonrakiDozTarihi?.ToString("d")</strong> (@sonrakiDoz.AsiAdi)</span>
+                        }
+                    </p>
+                </div>
+                <div class="card-footer bg-white border-top-0">
+                    @* asp-route-id -> /EvcilHayvan/Detay/1 . Bu id'yi değiştirmek başkasının hayvanını GÖSTERMEZ (sahiplik kontrolü). *@
+                    <a class="btn btn-sm btn-outline-primary" asp-action="Detay" asp-route-id="@h.Id">Detay ve Aşılar</a>
+                </div>
+            </div>
+        </div>
+    }
+</div>
