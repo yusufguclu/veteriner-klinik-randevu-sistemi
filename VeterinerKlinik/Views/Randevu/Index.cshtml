@@ -1,0 +1,65 @@
+@model IEnumerable<Randevu>
+@{
+    ViewData["Title"] = "Randevularım";
+    var simdi = DateTime.Now;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h4 mb-0">📅 Randevularım</h1>
+    <a class="btn btn-primary btn-sm" asp-action="Al">+ Randevu Al</a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">Henüz randevunuz yok. <a asp-action="Al" class="alert-link">Hemen randevu alın.</a></div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Tarih / Saat</th>
+                    <th>Hayvan</th>
+                    <th>Hekim</th>
+                    <th>Hizmet</th>
+                    <th class="text-end">Ücret</th>
+                    <th>Durum</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model)
+                {
+                    // İptal butonu sadece kurala uyan randevularda görünür (asıl kontrol yine serviste).
+                    bool iptalEdilebilir = (r.Durum == RandevuDurumu.Bekliyor || r.Durum == RandevuDurumu.Onaylandi)
+                                           && r.BaslangicZamani > simdi;
+                    <tr class="@(r.BaslangicZamani < simdi ? "text-muted" : "")">
+                        <td class="text-nowrap">
+                            @r.BaslangicZamani.ToString("dd.MM.yyyy ddd")<br />
+                            <strong>@r.BaslangicZamani.ToString("HH:mm") – @r.BitisZamani.ToString("HH:mm")</strong>
+                        </td>
+                        <td>@r.EvcilHayvan.Ad</td>
+                        <td>@r.Veteriner.AdSoyad</td>
+                        <td>@r.Hizmet.Ad <span class="small text-muted">(@r.SureDakika dk)</span></td>
+                        @* Randevunun KENDİ ücreti (snapshot), hizmetin güncel ücreti değil. *@
+                        <td class="text-end">@r.Ucret.ToString("C")</td>
+                        <td>
+                            @* Metin() ve RozetSinifi(): RandevuDurumuMetinleri sınıfındaki extension metodlar *@
+                            <span class="badge @r.Durum.RozetSinifi()">@r.Durum.Metin()</span>
+                        </td>
+                        <td class="text-end">
+                            @if (iptalEdilebilir)
+                            {
+                                <form asp-action="Iptal" asp-route-id="@r.Id" method="post"
+                                      onsubmit="return confirm('Bu randevuyu iptal etmek istediğinize emin misiniz?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">İptal et</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

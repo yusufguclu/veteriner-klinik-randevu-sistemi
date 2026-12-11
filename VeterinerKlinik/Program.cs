@@ -72,6 +72,7 @@ builder.Services.AddScoped<VeterinerService>();
 builder.Services.AddScoped<KlinikService>();
 builder.Services.AddScoped<EvcilHayvanService>();
 builder.Services.AddScoped<AsiKaydiService>();
+builder.Services.AddScoped<RandevuService>();
 
 var app = builder.Build();
 
