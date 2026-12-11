@@ -47,8 +47,8 @@
 | 3 | Identity: roller, admin seed, kayıt/giriş (HesapController) | ✅ | 2026-12-03 |
 | 4 | Admin paneli: Hizmet + Veteriner CRUD, müsaitlik, veteriner-hizmet | ✅ | 2026-12-04 |
 | 5 | Üye: EvcilHayvan + AsiKaydi CRUD, sahiplik kontrolü | ✅ | 2026-12-08 |
-| 6 | RandevuService: müsaitlik + çakışma kontrolü | ⏳ | |
-| 7 | Randevu ekranları, onay/red, veteriner paneli, muayene notu | ⏳ | |
+| 6 | RandevuService: müsaitlik + çakışma kontrolü + üye randevu al/listele/iptal | ✅ | 2026-12-11 |
+| 7 | Onay/red (hekim+admin), veteriner paneli, muayene notu (Tamamlandı), admin randevu listesi | ⏳ | |
 | 8 | REST API + DTO + LINQ raporları + jQuery AJAX | ⏳ | |
 | 9 | MCP sunucusu (3 araç) + token yetkilendirme + Inspector | ⏳ | |
 | 10 | Validation cilası, Bootstrap tema, README raporu (ER, ekran görüntüleri), **CLAUDE.md ve notlar/ repodan çıkarılır** (yerelde yedeklenir; teslimden ÖNCE) | ⏳ | |
@@ -79,6 +79,14 @@ Bir gün bittiğinde: tabloyu güncelle, `notlar/gun-XX` yaz, build al, uygulama
   ViewModel'ler: `EvcilHayvanFormViewModel` (IFormFile Fotograf, DateOnly?/decimal? + [Required]), `AsiKaydiFormViewModel`.
   Fotoğraf: wwwroot/uploads/hayvanlar/<guid>.ext (gitignore'da), jpg/png/webp ≤2MB; `app.UseStaticFiles()` bu yüzden eklendi.
   Randevusu olan hayvan silinemez (Randevu→EvcilHayvan cascade). `EvcilHayvan.YasMetni()` metodu.
+- Randevu (Gün 6): `RandevuService` — `UygunSaatlerAsync(vet,hizmet,tarih)` (15 dk adım), `OlusturAsync(hayvan,vet,hizmet,bas,kullaniciId)`
+  → `(IslemSonucu, RandevuId)` (6 kural: sahiplik, hekim hizmeti veriyor, gelecek+aynı gün, çalışma aralığı içinde,
+  hekim çakışması, hayvan çakışması; süre/ücret snapshot; Durum=Bekliyor), `UyeRandevulariAsync`, `IptalEtAsync`
+  (sadece aktif + gelecek), `HizmetiVerenHekimlerAsync`. Aktif = Bekliyor/Onaylandı. Çakışma bellekte
+  (`BitisZamani` SQL'e çevrilemez; o günün aktif randevuları çekilir). Liste ve kayıt aynı private yardımcıları kullanır.
+  `RandevuController : UyeTemelController` — Index (Randevularım), Al GET (seçimler query string; ModelState.Clear) / POST, Iptal POST.
+  `RandevuAlViewModel`. `Models/RandevuDurumuMetinleri` (extension: `Metin()`, `RozetSinifi()`).
+  site.css: `.validation-summary-valid{display:none}` (asp-validation-summary="All" boş kutu göstermesin).
 - Test: HttpClient (CookieContainer, AllowAutoRedirect=false) + MultipartFormDataContent ile dosya yükleme; PS'de
   `New-Object T -ArgumentList $a, ([string]$b)` (parantezsiz cast argüman modunda bozuluyor).
 - Layout: `TempData["Mesaj"]` yeşil, `TempData["Hata"]` kırmızı. Menüde "Admin Paneli" linki sadece Admin'e.

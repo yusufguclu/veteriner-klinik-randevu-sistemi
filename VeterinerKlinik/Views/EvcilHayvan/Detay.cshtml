@@ -22,6 +22,7 @@
                     <dt class="col-5">Doğum tarihi</dt><dd class="col-7">@Model.DogumTarihi.ToString("d") (@Model.YasMetni())</dd>
                     <dt class="col-5">Kilo</dt><dd class="col-7">@Model.Kilo kg</dd>
                 </dl>
+                <a class="btn btn-sm btn-primary" asp-controller="Randevu" asp-action="Al" asp-route-evcilHayvanId="@Model.Id">📅 Randevu al</a>
                 <a class="btn btn-sm btn-outline-secondary" asp-action="Duzenle" asp-route-id="@Model.Id">Düzenle</a>
                 <a class="btn btn-sm btn-outline-danger" asp-action="Sil" asp-route-id="@Model.Id">Sil</a>
             </div>

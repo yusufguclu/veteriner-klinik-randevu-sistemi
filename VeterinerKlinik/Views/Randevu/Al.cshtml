@@ -1,0 +1,117 @@
+﻿@model RandevuAlViewModel
+@{
+    ViewData["Title"] = "Randevu Al";
+    var bugun = DateTime.Today.ToString("yyyy-MM-dd");
+}
+
+<h1 class="h4 mb-3">📅 Randevu Al</h1>
+
+@if (!Model.Hayvanlar.Any())
+{
+    <div class="alert alert-info">
+        Randevu alabilmek için önce bir evcil hayvan eklemelisiniz.
+        <a asp-controller="EvcilHayvan" asp-action="Ekle" class="alert-link">Hayvan ekle</a>
+    </div>
+    return;   // sayfanın geri kalanını gösterme
+}
+
+<div class="row g-3">
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-body">
+                <h2 class="h6 mb-3">1. Seçimlerinizi yapın</h2>
+                @* method="get": bu form bir şey KAYDETMEZ, sadece seçimleri adres çubuğuna koyup sayfayı yeniler.
+                   Anti-forgery token'a da gerek yok (GET veri değiştirmez). *@
+                <form asp-action="Al" method="get">
+                    <div class="mb-3">
+                        <label asp-for="EvcilHayvanId" class="form-label"></label>
+                        <select asp-for="EvcilHayvanId" asp-items="@(new SelectList(Model.Hayvanlar, "Id", "Ad"))" class="form-select">
+                            <option value="">-- Seçiniz --</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="HizmetId" class="form-label"></label>
+                        @* onchange: hizmet değişince form hemen gönderilir, sayfa o hizmeti veren hekimlerle yenilenir. *@
+                        <select asp-for="HizmetId" class="form-select" onchange="this.form.submit()">
+                            <option value="">-- Seçiniz --</option>
+                            @foreach (var h in Model.Hizmetler)
+                            {
+                                <option value="@h.Id" selected="@(h.Id == Model.HizmetId)">@h.Ad (@h.SureDakika dk · @h.Ucret.ToString("C"))</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="VeterinerId" class="form-label"></label>
+                        <select asp-for="VeterinerId" asp-items="@(new SelectList(Model.Hekimler, "Id", "AdSoyad"))"
+                                class="form-select" disabled="@(Model.HizmetId == null)">
+                            <option value="">@(Model.HizmetId == null ? "Önce hizmet seçin" : "-- Seçiniz --")</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Tarih" class="form-label"></label>
+                        <input asp-for="Tarih" type="date" class="form-control" min="@bugun" />
+                    </div>
+                    <button type="submit" class="btn btn-outline-primary">Uygun saatleri göster</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-body">
+                <h2 class="h6 mb-3">2. Saat seçin</h2>
+                <div asp-validation-summary="All" class="alert alert-danger"></div>
+
+                @if (!Model.SaatlerArandi)
+                {
+                    <p class="text-muted small mb-0">Hizmet, hekim ve tarih seçip "Uygun saatleri göster"e basın.</p>
+                }
+                else if (!Model.UygunSaatler.Any())
+                {
+                    <p class="mb-0">Seçilen gün için boş saat yok. Hekim o gün çalışmıyor olabilir ya da tüm saatler dolu. Başka bir tarih deneyin.</p>
+                }
+                else
+                {
+                    <p class="small text-muted">
+                        @Model.Tarih?.ToString("dd MMMM yyyy dddd") ·
+                        @Model.SeciliHizmet?.Ad (@Model.SeciliHizmet?.SureDakika dk) ·
+                        Ücret: <strong>@Model.SeciliHizmet?.Ucret.ToString("C")</strong>
+                    </p>
+                    <form asp-action="Al" method="post" id="randevuFormu">
+                        @* Seçimler gizli alanlarla POST'a taşınır. Sunucu bunlara güvenmez; her şeyi tekrar kontrol eder. *@
+                        <input type="hidden" name="EvcilHayvanId" value="@Model.EvcilHayvanId" />
+                        <input type="hidden" name="HizmetId" value="@Model.HizmetId" />
+                        <input type="hidden" name="VeterinerId" value="@Model.VeterinerId" />
+                        <input type="hidden" name="Tarih" value="@Model.Tarih?.ToString("yyyy-MM-dd")" />
+
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            @foreach (var s in Model.UygunSaatler)
+                            {
+                                var deger = s.ToString("HH:mm");
+                                @* btn-check: Bootstrap ile radio düğmesini buton gibi gösterir. *@
+                                <input type="radio" class="btn-check" name="Saat" id="saat-@deger.Replace(":", "")" value="@deger"
+                                       data-val="true" data-val-required="Lütfen listeden bir saat seçin." />
+                                <label class="btn btn-outline-success btn-sm" for="saat-@deger.Replace(":", "")">@deger</label>
+                            }
+                        </div>
+                        <span asp-validation-for="Saat" class="text-danger small d-block mb-2"></span>
+                        <button type="submit" class="btn btn-primary">Randevu talebi oluştur</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // jQuery Validation varsayılan olarak gizli alanları (display:none) kontrol etmez.
+        // btn-check radio'ları gizli olduğu için "saat seçilmedi" uyarısı çıksın diye bu kuralı kaldırıyoruz.
+        $(function () {
+            var form = $('#randevuFormu');
+            if (form.length) { form.data('validator').settings.ignore = ''; }
+        });
+    </script>
+}

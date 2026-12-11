@@ -62,7 +62,15 @@
 - [ ] Cascade silmenin tehlikesi: randevusu olan hayvanın silinmesini engellemek
 
 ## Gün 6-7 — Randevu mantığı
-- [ ] Zaman aralığı çakışma formülü
+- [ ] Zaman aralığı çakışma formülü: `A < D && C < B`, neden `<` (uç uca randevular)
+- [ ] Hizmet süresi dahil bitiş; çalışma aralığının TAMAMEN içinde olma
+- [ ] Aktif randevu (Bekliyor/Onaylandı) — reddedilen/iptal edilen saati boşaltır
+- [ ] Snapshot: süre ve ücretin randevuya kopyalanması
+- [ ] Sayfadaki listeye güvenmeme: POST'ta tüm kuralları tekrar kontrol
+- [ ] GET formu (arama) vs POST formu (kayıt); `ModelState.Clear()`
+- [ ] EF'in çeviremediği hesaplanan özellik (`BitisZamani`) → günün kayıtlarını çekip bellekte karşılaştırma
+- [ ] Extension method, `switch` ifadesi, tuple dönüş, `Expression<Func<T,bool>>`
+- [ ] Race condition (aynı anda iki istek) ve çözüm yolları (transaction / kilit)
 - [ ] LINQ: `Where`, `Any`, `Select`, `OrderBy`, `Include`
 - [ ] async / await, `Task`
 - [ ] Durum makinesi: Bekliyor → Onaylandı / Reddedildi → Tamamlandı

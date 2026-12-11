@@ -1,0 +1,206 @@
+using Microsoft.EntityFrameworkCore;
+using VeterinerKlinik.Data;
+using VeterinerKlinik.Models;
+
+namespace VeterinerKlinik.Services;
+
+// =====================================================================
+// RANDEVU SERVİSİ — projenin en önemli iş kuralları burada.
+//
+// Bir randevu ancak şu şartların HEPSİ sağlanırsa oluşturulur:
+//   1) Hayvan, giriş yapan kullanıcıya ait (sahiplik / IDOR)
+//   2) Seçilen hekim bu hizmeti veriyor
+//   3) Randevu gelecekte ve aynı gün içinde bitiyor
+//   4) [başlangıç, başlangıç + hizmet süresi] aralığı hekimin o günkü çalışma saatlerinin İÇİNDE
+//   5) Hekimin o aralıkla ÇAKIŞAN aktif (Bekliyor/Onaylandı) randevusu yok
+//   6) Aynı hayvanın o aralıkla çakışan başka bir aktif randevusu yok (başka hekimde bile)
+//
+// UygunSaatlerAsync ve OlusturAsync AYNI kontrol metodlarını (CalismaSaatiIcindeMi, CakisiyorMu)
+// kullanır. Böylece "listede gösterilen saat" ile "kaydedilmesine izin verilen saat" hep tutarlı.
+// Gün 8'de REST API, Gün 9'da MCP araçları da bu iki metodu çağıracak.
+// =====================================================================
+public class RandevuService
+{
+    private readonly UygulamaDbContext _db;
+
+    // Uygun saatler listesinde başlangıçlar 15 dakikada bir önerilir (09:00, 09:15, 09:30 ...).
+    private const int SaatAdimiDakika = 15;
+
+    // Sadece bu durumlardaki randevular saati "dolu" tutar.
+    // Reddedilen, iptal edilen veya tamamlanan randevunun saati tekrar alınabilir.
+    private static readonly RandevuDurumu[] AktifDurumlar = [RandevuDurumu.Bekliyor, RandevuDurumu.Onaylandi];
+
+    public RandevuService(UygulamaDbContext db) => _db = db;
+
+    // Belirli bir hizmeti veren hekimler (çoka-çok ilişki üzerinden).
+    public Task<List<Veteriner>> HizmetiVerenHekimlerAsync(int hizmetId) =>
+        _db.Veterinerler
+            .Where(v => v.Hizmetler.Any(h => h.Id == hizmetId))
+            .OrderBy(v => v.AdSoyad)
+            .ToListAsync();
+
+    // ---------------------------------------------------------------
+    // UYGUN SAATLER: hekimin o gün, o hizmet için boş olan başlangıç saatleri.
+    // ---------------------------------------------------------------
+    public async Task<List<TimeOnly>> UygunSaatlerAsync(int veterinerId, int hizmetId, DateOnly tarih)
+    {
+        var hizmet = await _db.Hizmetler.FindAsync(hizmetId);
+        if (hizmet == null || !await HekimHizmetiVeriyorMuAsync(veterinerId, hizmetId))
+            return [];   // boş liste
+
+        var araliklar = await CalismaAraliklariAsync(veterinerId, tarih);
+        var doluRandevular = await GunlukAktifRandevularAsync(r => r.VeterinerId == veterinerId, tarih);
+        var simdi = DateTime.Now;
+
+        var uygunlar = new List<TimeOnly>();
+        foreach (var aralik in araliklar)
+        {
+            // Aralığın başından başlayıp 15'er dakika ilerliyoruz.
+            // Döngü şartı: randevunun BİTİŞİ aralığın bitişini geçmemeli (hizmet süresi dahil!).
+            var bas = tarih.ToDateTime(aralik.BaslangicSaati);
+            var aralikSonu = tarih.ToDateTime(aralik.BitisSaati);
+            for (; bas.AddMinutes(hizmet.SureDakika) <= aralikSonu; bas = bas.AddMinutes(SaatAdimiDakika))
+            {
+                var bit = bas.AddMinutes(hizmet.SureDakika);
+                if (bas <= simdi) continue;                        // geçmiş saat (bugün için)
+                if (CakisiyorMu(doluRandevular, bas, bit)) continue; // hekim o aralıkta dolu
+                uygunlar.Add(TimeOnly.FromDateTime(bas));
+            }
+        }
+        return uygunlar;
+    }
+
+    // ---------------------------------------------------------------
+    // RANDEVU OLUŞTUR
+    // Dönüş: (sonuç, yeni randevunun Id'si). IslemSonucu veri taşımadığı için Id'yi yanına koyduk.
+    // ---------------------------------------------------------------
+    public async Task<(IslemSonucu Sonuc, int RandevuId)> OlusturAsync(
+        int evcilHayvanId, int veterinerId, int hizmetId, DateTime baslangic, string kullaniciId)
+    {
+        // 1) SAHİPLİK: hayvan bu kullanıcının mı? (değilse 404, Gün 5'teki gibi)
+        var hayvan = await _db.EvcilHayvanlar
+            .FirstOrDefaultAsync(h => h.Id == evcilHayvanId && h.SahipId == kullaniciId);
+        if (hayvan == null) return (IslemSonucu.Bulunamadi("Evcil hayvan bulunamadı."), 0);
+
+        // 2) Hizmet var mı, hekim bu hizmeti veriyor mu?
+        var hizmet = await _db.Hizmetler.FindAsync(hizmetId);
+        if (hizmet == null) return (IslemSonucu.Basarisiz("Hizmet bulunamadı."), 0);
+        if (!await HekimHizmetiVeriyorMuAsync(veterinerId, hizmetId))
+            return (IslemSonucu.Basarisiz("Seçilen hekim bu hizmeti vermiyor."), 0);
+
+        // 3) Zaman kuralları. Saniyeleri atıyoruz (10:30:45 -> 10:30:00).
+        baslangic = new DateTime(baslangic.Year, baslangic.Month, baslangic.Day, baslangic.Hour, baslangic.Minute, 0);
+        var bitis = baslangic.AddMinutes(hizmet.SureDakika);   // SÜRE DAHİL bitiş
+        if (baslangic <= DateTime.Now)
+            return (IslemSonucu.Basarisiz("Geçmiş bir zamana randevu alınamaz."), 0);
+        if (bitis.Date != baslangic.Date)
+            return (IslemSonucu.Basarisiz("Randevu aynı gün içinde bitmelidir."), 0);
+
+        // 4) Hekimin çalışma saatleri içinde mi?
+        var tarih = DateOnly.FromDateTime(baslangic);
+        var araliklar = await CalismaAraliklariAsync(veterinerId, tarih);
+        if (!CalismaSaatiIcindeMi(araliklar, baslangic, bitis))
+            return (IslemSonucu.Basarisiz(
+                $"Hekim bu saatte çalışmıyor. Randevu ({hizmet.SureDakika} dk) hekimin çalışma saatleri içinde başlayıp bitmelidir."), 0);
+
+        // 5) Hekimin başka bir randevusuyla çakışıyor mu?
+        var hekimRandevulari = await GunlukAktifRandevularAsync(r => r.VeterinerId == veterinerId, tarih);
+        if (CakisiyorMu(hekimRandevulari, baslangic, bitis))
+            return (IslemSonucu.Basarisiz("Hekimin bu saatte başka bir randevusu var. Lütfen başka bir saat seçin."), 0);
+
+        // 6) Aynı hayvanın başka bir randevusuyla çakışıyor mu? (bir hayvan aynı anda iki yerde olamaz)
+        var hayvanRandevulari = await GunlukAktifRandevularAsync(r => r.EvcilHayvanId == evcilHayvanId, tarih);
+        if (CakisiyorMu(hayvanRandevulari, baslangic, bitis))
+            return (IslemSonucu.Basarisiz($"{hayvan.Ad} için bu saatte zaten başka bir randevu var."), 0);
+
+        // Tüm kurallar geçti -> kaydet.
+        var randevu = new Randevu
+        {
+            EvcilHayvanId = evcilHayvanId,
+            VeterinerId = veterinerId,
+            HizmetId = hizmetId,
+            BaslangicZamani = baslangic,
+            // SNAPSHOT: süre ve ücret hizmetten KOPYALANIR. Admin ileride hizmetin fiyatını
+            // değiştirse bile bu randevunun ücreti değişmez.
+            SureDakika = hizmet.SureDakika,
+            Ucret = hizmet.Ucret,
+            Durum = RandevuDurumu.Bekliyor,   // her randevu "Bekliyor" başlar; hekim/admin onaylar (Gün 7)
+            OlusturmaTarihi = DateTime.Now
+        };
+        _db.Randevular.Add(randevu);
+        await _db.SaveChangesAsync();
+        return (IslemSonucu.Tamam(), randevu.Id);
+    }
+
+    // Üyenin tüm hayvanlarının randevuları (yeniden eskiye).
+    // Sahiplik randevunun HAYVANI üzerinden kontrol edilir: r.EvcilHayvan.SahipId
+    public Task<List<Randevu>> UyeRandevulariAsync(string kullaniciId) =>
+        _db.Randevular
+            .Where(r => r.EvcilHayvan.SahipId == kullaniciId)
+            .Include(r => r.EvcilHayvan)
+            .Include(r => r.Veteriner)
+            .Include(r => r.Hizmet)
+            .OrderByDescending(r => r.BaslangicZamani)
+            .ToListAsync();
+
+    // Üye kendi randevusunu iptal eder.
+    public async Task<IslemSonucu> IptalEtAsync(int randevuId, string kullaniciId)
+    {
+        var randevu = await _db.Randevular
+            .FirstOrDefaultAsync(r => r.Id == randevuId && r.EvcilHayvan.SahipId == kullaniciId);   // <-- SAHİPLİK
+        if (randevu == null) return IslemSonucu.Bulunamadi("Randevu bulunamadı.");
+
+        // Durum makinesi kuralı: sadece Bekliyor veya Onaylandı -> İptalEdildi geçişi var.
+        if (!AktifDurumlar.Contains(randevu.Durum))
+            return IslemSonucu.Basarisiz("Sadece bekleyen veya onaylanmış randevular iptal edilebilir.");
+        if (randevu.BaslangicZamani <= DateTime.Now)
+            return IslemSonucu.Basarisiz("Zamanı geçmiş bir randevu iptal edilemez.");
+
+        randevu.Durum = RandevuDurumu.IptalEdildi;   // silmiyoruz: geçmişte kayıt olarak kalsın
+        await _db.SaveChangesAsync();
+        return IslemSonucu.Tamam();
+    }
+
+    // ---------------- Yardımcılar ----------------
+
+    private Task<bool> HekimHizmetiVeriyorMuAsync(int veterinerId, int hizmetId) =>
+        _db.Veterinerler.AnyAsync(v => v.Id == veterinerId && v.Hizmetler.Any(h => h.Id == hizmetId));
+
+    // Hekimin o haftanın gününe ait çalışma aralıkları (ör. Pazartesi 09:00-17:00).
+    private Task<List<Musaitlik>> CalismaAraliklariAsync(int veterinerId, DateOnly tarih) =>
+        _db.Musaitlikler
+            .Where(m => m.VeterinerId == veterinerId && m.Gun == tarih.DayOfWeek)
+            .OrderBy(m => m.BaslangicSaati)
+            .ToListAsync();
+
+    // O güne ait AKTİF randevular. "kosul" ile hekime göre ya da hayvana göre süzüyoruz.
+    // NEDEN çakışmayı SQL'de değil bellekte kontrol ediyoruz? Randevu.BitisZamani C#'ta hesaplanan bir
+    // özellik; veritabanında böyle bir sütun yok, EF onu SQL'e çeviremez. Bir hekimin bir günde en fazla
+    // birkaç randevusu olur; o günün randevularını çekip C#'ta karşılaştırmak hem basit hem yeterince hızlı.
+    // (Gün içinde başlayanları çekmek yeterli, çünkü bir randevu gece yarısını geçemez.)
+    private Task<List<Randevu>> GunlukAktifRandevularAsync(
+        System.Linq.Expressions.Expression<Func<Randevu, bool>> kosul, DateOnly tarih)
+    {
+        var gunBasi = tarih.ToDateTime(TimeOnly.MinValue);
+        var ertesiGun = gunBasi.AddDays(1);
+        return _db.Randevular
+            .Where(kosul)
+            .Where(r => AktifDurumlar.Contains(r.Durum)
+                        && r.BaslangicZamani >= gunBasi && r.BaslangicZamani < ertesiGun)
+            .ToListAsync();
+    }
+
+    // [bas, bit) aralığı hekimin çalışma aralıklarından birinin TAMAMEN içinde mi?
+    private static bool CalismaSaatiIcindeMi(List<Musaitlik> araliklar, DateTime bas, DateTime bit)
+    {
+        var basSaat = TimeOnly.FromDateTime(bas);
+        var bitSaat = TimeOnly.FromDateTime(bit);
+        return araliklar.Any(m => m.BaslangicSaati <= basSaat && bitSaat <= m.BitisSaati);
+    }
+
+    // ÇAKIŞMA FORMÜLÜ: iki aralık [A, B) ve [C, D) ancak  A < D  VE  C < B  ise çakışır.
+    //   yeni: [bas, bit)   mevcut: [r.BaslangicZamani, r.BitisZamani)
+    // Küçüktür (<) kullandığımız için uç uca randevular ÇAKIŞMAZ: 10:00-10:30 ile 10:30-11:00 olur.
+    private static bool CakisiyorMu(List<Randevu> mevcutRandevular, DateTime bas, DateTime bit) =>
+        mevcutRandevular.Any(r => bas < r.BitisZamani && r.BaslangicZamani < bit);
+}

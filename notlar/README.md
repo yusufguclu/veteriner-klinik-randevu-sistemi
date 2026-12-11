@@ -28,3 +28,4 @@ Kodu DEĞİŞTİRME, sadece anlat.
 - [gun-03-identity-giris-kayit.md](gun-03-identity-giris-kayit.md) — Identity, roller, şifre hash, cookie, CSRF, kayıt/giriş, deneme hesapları
 - [gun-04-admin-paneli-crud.md](gun-04-admin-paneli-crud.md) — Admin area, CRUD, servis katmanı, çoka-çok güncelleme, aralık çakışması, tr-TR kültür
 - [gun-05-evcil-hayvan-asi-sahiplik.md](gun-05-evcil-hayvan-asi-sahiplik.md) — IDOR ve sahiplik kontrolü, claim, 404 vs 403, dosya yükleme, evcil hayvan + aşı CRUD
+- [gun-06-randevu-cakisma.md](gun-06-randevu-cakisma.md) — Randevu servisi, çakışma formülü, müsaitlik, snapshot, durum makinesi, randevu alma ekranı
