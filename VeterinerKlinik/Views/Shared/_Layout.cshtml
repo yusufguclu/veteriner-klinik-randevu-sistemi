@@ -35,6 +35,12 @@
                                 <a class="nav-link text-dark fw-semibold" asp-area="" asp-controller="Randevu" asp-action="Index">📅 Randevularım</a>
                             </li>
                         }
+                        @if (User.IsInRole(Roller.Veteriner))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-success fw-semibold" asp-area="Hekim" asp-controller="Randevu" asp-action="Index">🩺 Hekim Paneli</a>
+                            </li>
+                        }
                         @* Menü linki sadece Admin'e görünür. AMA asıl koruma bu değil: linki gizlemek
                            güvenlik sağlamaz, adresi bilen yazabilir. Asıl koruma controller'daki [Authorize]. *@
                         @if (User.IsInRole(Roller.Admin))

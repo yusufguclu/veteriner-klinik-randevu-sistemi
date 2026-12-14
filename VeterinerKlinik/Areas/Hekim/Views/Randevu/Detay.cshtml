@@ -1,0 +1,66 @@
+@model RandevuDetayViewModel
+@{
+    var r = Model.Randevu;
+    ViewData["Title"] = $"Randevu - {r.EvcilHayvan.Ad}";
+    var saatiGeldi = r.BaslangicZamani <= DateTime.Now;
+}
+
+<a class="btn btn-sm btn-link px-0 mb-2" asp-action="Index">← Randevularım</a>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <h1 class="h5">@r.BaslangicZamani.ToString("dd MMMM yyyy dddd, HH:mm")</h1>
+                    <span><span class="badge @r.Durum.RozetSinifi()">@r.Durum.Metin()</span></span>
+                </div>
+                <p class="mb-3 small text-muted">@r.Hizmet.Ad · @r.SureDakika dk (@r.BaslangicZamani.ToString("HH:mm")–@r.BitisZamani.ToString("HH:mm")) · @r.Ucret.ToString("C")</p>
+
+                @* Butonlar sadece o durumda mümkün olan geçişler için görünür. Asıl kontrol serviste (durum makinesi). *@
+                @if (r.Durum == RandevuDurumu.Bekliyor)
+                {
+                    <div class="d-flex gap-2">
+                        @if (!saatiGeldi)
+                        {
+                            <form asp-action="Onayla" asp-route-id="@r.Id" method="post">
+                                <button type="submit" class="btn btn-success">✔ Onayla</button>
+                            </form>
+                        }
+                        <form asp-action="Reddet" asp-route-id="@r.Id" method="post" onsubmit="return confirm('Randevu talebini reddetmek istediğinize emin misiniz?');">
+                            <button type="submit" class="btn btn-outline-danger">✖ Reddet</button>
+                        </form>
+                    </div>
+                }
+            </div>
+        </div>
+
+        @if (r.Durum == RandevuDurumu.Onaylandi || r.Durum == RandevuDurumu.Tamamlandi)
+        {
+            <div class="card">
+                <div class="card-body">
+                    <h2 class="h6">📝 Muayene notu</h2>
+                    @if (!saatiGeldi)
+                    {
+                        <p class="small text-muted mb-0">Randevu saati geldiğinde muayene notu girebilirsiniz.</p>
+                    }
+                    else
+                    {
+                        @* required/minlength/maxlength: tarayıcı tarafı (HTML5) kontrol. Sunucu da serviste aynı kuralları kontrol ediyor. *@
+                        <form asp-action="Muayene" asp-route-id="@r.Id" method="post">
+                            <textarea name="muayeneNotu" class="form-control mb-2" rows="5" required minlength="5" maxlength="2000"
+                                      placeholder="Bulgular, tanı, tedavi, öneriler...">@r.MuayeneNotu</textarea>
+                            <button type="submit" class="btn btn-primary">
+                                @(r.Durum == RandevuDurumu.Tamamlandi ? "Notu güncelle" : "Kaydet ve muayeneyi tamamla")
+                            </button>
+                        </form>
+                    }
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="col-lg-6">
+        <partial name="_RandevuHastaBilgisi" model="Model" />
+    </div>
+</div>

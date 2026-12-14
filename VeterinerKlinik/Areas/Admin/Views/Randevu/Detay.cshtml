@@ -1,0 +1,52 @@
+@model RandevuDetayViewModel
+@{
+    var r = Model.Randevu;
+    ViewData["Title"] = $"Randevu - {r.EvcilHayvan.Ad}";
+}
+
+<a class="btn btn-sm btn-link px-0 mb-2" asp-action="Index">← Randevular</a>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <h2 class="h5">@r.BaslangicZamani.ToString("dd MMMM yyyy dddd, HH:mm")</h2>
+                    <span><span class="badge @r.Durum.RozetSinifi()">@r.Durum.Metin()</span></span>
+                </div>
+                <p class="small text-muted mb-1">@r.Veteriner.AdSoyad · @r.Hizmet.Ad · @r.SureDakika dk · @r.Ucret.ToString("C")</p>
+                <p class="small text-muted">Talep tarihi: @r.OlusturmaTarihi.ToString("dd.MM.yyyy HH:mm")</p>
+
+                <div class="d-flex gap-2">
+                    @if (r.Durum == RandevuDurumu.Bekliyor)
+                    {
+                        @if (r.BaslangicZamani > DateTime.Now)
+                        {
+                            <form asp-action="Onayla" asp-route-id="@r.Id" method="post">
+                                <button type="submit" class="btn btn-success">✔ Onayla</button>
+                            </form>
+                        }
+                        <form asp-action="Reddet" asp-route-id="@r.Id" method="post" onsubmit="return confirm('Randevu talebini reddetmek istediğinize emin misiniz?');">
+                            <button type="submit" class="btn btn-outline-danger">✖ Reddet</button>
+                        </form>
+                    }
+                    <a class="btn btn-outline-secondary" asp-action="Sil" asp-route-id="@r.Id">Kalıcı sil</a>
+                </div>
+            </div>
+        </div>
+
+        @if (r.MuayeneNotu != null)
+        {
+            <div class="card">
+                <div class="card-body">
+                    <h3 class="h6">📝 Muayene notu</h3>
+                    @* white-space: pre-line -> nottaki satır sonları korunur *@
+                    <p class="mb-0" style="white-space: pre-line">@r.MuayeneNotu</p>
+                </div>
+            </div>
+        }
+    </div>
+    <div class="col-lg-6">
+        <partial name="_RandevuHastaBilgisi" model="Model" />
+    </div>
+</div>

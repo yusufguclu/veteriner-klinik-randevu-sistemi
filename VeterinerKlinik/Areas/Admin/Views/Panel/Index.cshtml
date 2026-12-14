@@ -8,7 +8,7 @@
         ("Hekim", ozet.Veteriner, "Veteriner", "success"),
         ("Üye", ozet.Uye, "", "info"),
         ("Evcil Hayvan", ozet.Hayvan, "", "secondary"),
-        ("Bekleyen Randevu", ozet.BekleyenRandevu, "", "warning"),
+        ("Bekleyen Randevu", ozet.BekleyenRandevu, "Randevu", "warning"),
     };
 }
 
@@ -22,7 +22,9 @@
                     <div class="small text-muted">@baslik</div>
                     @if (controller != "")
                     {
-                        <a class="stretched-link" asp-controller="@controller" asp-action="Index"></a>
+                        @* Bekleyen randevu kartı, listeyi "Bekliyor" filtresiyle açar (null değerli route parametresi adrese eklenmez). *@
+                        <a class="stretched-link" asp-controller="@controller" asp-action="Index"
+                           asp-route-Durum="@(controller == "Randevu" ? "Bekliyor" : null)"></a>
                     }
                 </div>
             </div>

@@ -1,0 +1,24 @@
+@model Randevu
+@{
+    ViewData["Title"] = "Randevuyu Sil";
+}
+
+<div class="card border-danger" style="max-width: 640px">
+    <div class="card-body">
+        <h2 class="h5 text-danger">Bu randevuyu kalıcı olarak silmek istediğinize emin misiniz?</h2>
+        <dl class="row mb-3">
+            <dt class="col-sm-4">Zaman</dt><dd class="col-sm-8">@Model.BaslangicZamani.ToString("dd.MM.yyyy HH:mm")</dd>
+            <dt class="col-sm-4">Hasta / Sahibi</dt><dd class="col-sm-8">@Model.EvcilHayvan.Ad / @Model.EvcilHayvan.Sahip.AdSoyad</dd>
+            <dt class="col-sm-4">Hekim / Hizmet</dt><dd class="col-sm-8">@Model.Veteriner.AdSoyad / @Model.Hizmet.Ad</dd>
+            <dt class="col-sm-4">Durum</dt><dd class="col-sm-8"><span class="badge @Model.Durum.RozetSinifi()">@Model.Durum.Metin()</span></dd>
+        </dl>
+        <p class="small text-muted">
+            Silme, kaydı (ve varsa muayene notunu) tamamen kaldırır; ciro raporlarından da düşer.
+            Hatalı girilmiş kayıtlar için kullanın. Normalde üye <em>iptal</em> eder, hekim <em>reddeder</em>; o durumda kayıt geçmişte kalır.
+        </p>
+        <form asp-action="Sil" asp-route-id="@Model.Id" method="post">
+            <button type="submit" class="btn btn-danger">Evet, kalıcı sil</button>
+            <a class="btn btn-link" asp-action="Detay" asp-route-id="@Model.Id">Vazgeç</a>
+        </form>
+    </div>
+</div>

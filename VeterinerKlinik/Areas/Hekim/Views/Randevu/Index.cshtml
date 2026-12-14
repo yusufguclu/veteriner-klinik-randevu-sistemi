@@ -1,0 +1,63 @@
+@model List<Randevu>
+@{
+    ViewData["Title"] = "Hekim Paneli";
+    var hekim = ViewBag.Hekim as Veteriner;
+    var filtre = (RandevuFiltresi)ViewBag.Filtre;
+    var simdi = DateTime.Now;
+}
+
+<h1 class="h4 mb-1">🩺 Hekim Paneli</h1>
+@if (hekim == null)
+{
+    @* Veteriner rolünde ama admin henüz bir hekim kaydına bağlamamış hesap: hata yerine açıklama göster. *@
+    <div class="alert alert-warning">Hesabınız henüz bir hekim kaydına bağlanmamış. Lütfen yöneticiye başvurun.</div>
+    return;
+}
+<p class="text-muted">@hekim.AdSoyad · @hekim.Uzmanlik</p>
+
+@{
+    // Özet kartları: liste zaten bellekte, sayıları LINQ ile hesaplıyoruz.
+    var bekleyen = Model.Count(r => r.Durum == RandevuDurumu.Bekliyor);
+    var bugunku = Model.Count(r => r.BaslangicZamani.Date == DateTime.Today
+                                   && (r.Durum == RandevuDurumu.Bekliyor || r.Durum == RandevuDurumu.Onaylandi));
+    var notBekleyen = Model.Count(r => r.Durum == RandevuDurumu.Onaylandi && r.BaslangicZamani <= simdi);
+}
+<div class="row g-2 mb-3">
+    <div class="col-4"><div class="card border-warning text-center"><div class="card-body py-2"><div class="h4 mb-0 text-warning">@bekleyen</div><div class="small text-muted">Onay bekleyen</div></div></div></div>
+    <div class="col-4"><div class="card border-success text-center"><div class="card-body py-2"><div class="h4 mb-0 text-success">@bugunku</div><div class="small text-muted">Bugün</div></div></div></div>
+    <div class="col-4"><div class="card border-primary text-center"><div class="card-body py-2"><div class="h4 mb-0 text-primary">@notBekleyen</div><div class="small text-muted">Muayene notu bekleyen</div></div></div></div>
+</div>
+@if (filtre.Durum != null || filtre.Baslangic != null || filtre.Bitis != null)
+{
+    <p class="small text-muted">Kartlardaki sayılar filtrelenmiş liste içindir.</p>
+}
+
+<partial name="_RandevuFiltreFormu" model="filtre" />
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">Bu kriterlere uyan randevu yok.</div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-light">
+                <tr><th>Tarih / Saat</th><th>Hasta</th><th>Sahibi</th><th>Hizmet</th><th>Durum</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model)
+                {
+                    <tr>
+                        <td class="text-nowrap">@r.BaslangicZamani.ToString("dd.MM.yyyy ddd")<br /><strong>@r.BaslangicZamani.ToString("HH:mm") – @r.BitisZamani.ToString("HH:mm")</strong></td>
+                        <td>@r.EvcilHayvan.Ad <span class="small text-muted">(@r.EvcilHayvan.Tur)</span></td>
+                        <td>@r.EvcilHayvan.Sahip.AdSoyad</td>
+                        <td>@r.Hizmet.Ad</td>
+                        <td><span class="badge @r.Durum.RozetSinifi()">@r.Durum.Metin()</span></td>
+                        <td class="text-end"><a class="btn btn-sm btn-outline-primary" asp-action="Detay" asp-route-id="@r.Id">Detay</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

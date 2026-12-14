@@ -48,7 +48,8 @@ else
                             @* Metin() ve RozetSinifi(): RandevuDurumuMetinleri sınıfındaki extension metodlar *@
                             <span class="badge @r.Durum.RozetSinifi()">@r.Durum.Metin()</span>
                         </td>
-                        <td class="text-end">
+                        <td class="text-end text-nowrap">
+                            <a class="btn btn-sm btn-outline-primary mb-1" asp-action="Detay" asp-route-id="@r.Id">Detay</a>
                             @if (iptalEdilebilir)
                             {
                                 <form asp-action="Iptal" asp-route-id="@r.Id" method="post"

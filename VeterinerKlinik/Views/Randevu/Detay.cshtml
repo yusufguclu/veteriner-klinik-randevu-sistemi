@@ -1,0 +1,31 @@
+@model Randevu
+@{
+    ViewData["Title"] = "Randevu Detayı";
+}
+
+<a class="btn btn-sm btn-link px-0 mb-2" asp-action="Index">← Randevularım</a>
+
+<div class="card" style="max-width: 720px">
+    <div class="card-body">
+        <div class="d-flex justify-content-between">
+            <h1 class="h5">@Model.BaslangicZamani.ToString("dd MMMM yyyy dddd, HH:mm")</h1>
+            <span><span class="badge @Model.Durum.RozetSinifi()">@Model.Durum.Metin()</span></span>
+        </div>
+        <dl class="row small">
+            <dt class="col-sm-3">Hasta</dt><dd class="col-sm-9">@Model.EvcilHayvan.Ad</dd>
+            <dt class="col-sm-3">Hekim</dt><dd class="col-sm-9">@Model.Veteriner.AdSoyad</dd>
+            <dt class="col-sm-3">Hizmet</dt><dd class="col-sm-9">@Model.Hizmet.Ad · @Model.SureDakika dk (@Model.BaslangicZamani.ToString("HH:mm")–@Model.BitisZamani.ToString("HH:mm"))</dd>
+            <dt class="col-sm-3">Ücret</dt><dd class="col-sm-9">@Model.Ucret.ToString("C")</dd>
+        </dl>
+
+        <h2 class="h6">📝 Muayene notu</h2>
+        @if (Model.MuayeneNotu != null)
+        {
+            <p class="mb-0" style="white-space: pre-line">@Model.MuayeneNotu</p>
+        }
+        else
+        {
+            <p class="small text-muted mb-0">Muayene tamamlandığında hekimin notu burada görünecek.</p>
+        }
+    </div>
+</div>

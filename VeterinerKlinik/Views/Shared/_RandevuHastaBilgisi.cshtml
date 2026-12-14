@@ -1,0 +1,59 @@
+@* Hekim ve admin detay sayfalarının ORTAK bölümü: hasta (hayvan), sahibi, aşıları ve önceki muayeneleri. *@
+@model RandevuDetayViewModel
+@{
+    var h = Model.Randevu.EvcilHayvan;
+}
+
+<div class="card mb-3">
+    <div class="card-body">
+        <h2 class="h6">🐾 Hasta</h2>
+        <div class="d-flex gap-3">
+            @if (h.FotografYolu != null)
+            {
+                <img src="@h.FotografYolu" alt="@h.Ad" class="rounded" style="width: 96px; height: 96px; object-fit: cover" />
+            }
+            <dl class="row small mb-0 flex-grow-1">
+                <dt class="col-4">Adı</dt><dd class="col-8">@h.Ad</dd>
+                <dt class="col-4">Tür / Irk</dt><dd class="col-8">@h.Tur@(h.Irk != null ? " / " + h.Irk : "")</dd>
+                <dt class="col-4">Yaş / Kilo</dt><dd class="col-8">@h.YasMetni() · @h.Kilo kg</dd>
+                <dt class="col-4">Sahibi</dt><dd class="col-8">@h.Sahip.AdSoyad · @(h.Sahip.PhoneNumber ?? h.Sahip.Email)</dd>
+            </dl>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <h2 class="h6">💉 Aşı geçmişi</h2>
+        @if (!h.AsiKayitlari.Any())
+        {
+            <p class="small text-muted mb-0">Aşı kaydı yok.</p>
+        }
+        else
+        {
+            <ul class="small mb-0">
+                @foreach (var a in h.AsiKayitlari.OrderByDescending(a => a.YapildigiTarih))
+                {
+                    <li>@a.AsiAdi — @a.YapildigiTarih.ToString("d")@(a.SonrakiDozTarihi is DateOnly d ? $" (sonraki doz: {d:d})" : "")</li>
+                }
+            </ul>
+        }
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <h2 class="h6">📋 Önceki muayeneler</h2>
+        @if (!Model.OncekiMuayeneler.Any())
+        {
+            <p class="small text-muted mb-0">Tamamlanmış başka muayene yok.</p>
+        }
+        @foreach (var m in Model.OncekiMuayeneler)
+        {
+            <div class="border-start border-3 ps-2 mb-2 small">
+                <div class="fw-semibold">@m.BaslangicZamani.ToString("dd.MM.yyyy") · @m.Hizmet.Ad · @m.Veteriner.AdSoyad</div>
+                <div class="text-muted">@m.MuayeneNotu</div>
+            </div>
+        }
+    </div>
+</div>

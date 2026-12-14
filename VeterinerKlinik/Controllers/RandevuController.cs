@@ -23,6 +23,14 @@ public class RandevuController : UyeTemelController
     public async Task<IActionResult> Index() =>
         View(await _randevuService.UyeRandevulariAsync(KullaniciId));
 
+    // Randevu detayı (muayene notu dahil). Başkasının randevusu -> 404.
+    public async Task<IActionResult> Detay(int id)
+    {
+        var randevu = await _randevuService.UyeDetayAsync(id, KullaniciId);
+        if (randevu == null) return NotFound();
+        return View(randevu);
+    }
+
     // 1. ADIM (GET): seçimler adres çubuğundan gelir: /Randevu/Al?HizmetId=1&VeterinerId=2&Tarih=2026-12-14
     // NEDEN GET? Bu adım hiçbir şey KAYDETMİYOR, sadece arıyor. Arama/filtreleme GET ile yapılır
     // (sayfa yenilenebilir, adres paylaşılabilir). Veriyi DEĞİŞTİREN 2. adım ise POST.

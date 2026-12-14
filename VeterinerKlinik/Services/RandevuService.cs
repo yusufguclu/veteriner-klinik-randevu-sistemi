@@ -161,7 +161,152 @@ public class RandevuService
         return IslemSonucu.Tamam();
     }
 
+    // Üye, kendi randevusunun detayını (muayene notu dahil) görür.
+    public Task<Randevu?> UyeDetayAsync(int randevuId, string kullaniciId) =>
+        _db.Randevular
+            .Include(r => r.EvcilHayvan)
+            .Include(r => r.Veteriner)
+            .Include(r => r.Hizmet)
+            .FirstOrDefaultAsync(r => r.Id == randevuId && r.EvcilHayvan.SahipId == kullaniciId);   // <-- SAHİPLİK
+
+    // =====================================================================
+    // HEKİM ve ADMİN TARAFI (Gün 7)
+    //
+    // Yetki kuralı: Admin TÜM randevuları, hekim sadece KENDİSİNE ait randevuları yönetir.
+    // "Kendisine ait" = randevunun hekim kaydının KullaniciId'si giriş yapan kullanıcı.
+    // adminMi parametresini controller verir ve bunu istekten değil, hangi controller'da
+    // olduğundan bilir (Admin area'sı sadece Admin rolüne açık). Kullanıcı bunu değiştiremez.
+    // =====================================================================
+
+    // Hekimin kendi "Veteriner" kaydı (yoksa null: hesabı henüz bir hekim kaydına bağlanmamış).
+    public Task<Veteriner?> HekimKaydiAsync(string kullaniciId) =>
+        _db.Veterinerler.FirstOrDefaultAsync(v => v.KullaniciId == kullaniciId);
+
+    // Filtrelenmiş randevu listesi. LINQ'in gücü: sorgu adım adım KURULUR, en sonda tek bir SQL olarak çalışır.
+    public Task<List<Randevu>> YonetimListesiAsync(RandevuFiltresi filtre, string kullaniciId, bool adminMi)
+    {
+        // IQueryable: henüz çalışmamış bir sorgu. Her .Where ona bir şart EKLER (SQL'de AND).
+        IQueryable<Randevu> sorgu = YetkiliRandevular(kullaniciId, adminMi);
+
+        if (filtre.Durum.HasValue)
+            sorgu = sorgu.Where(r => r.Durum == filtre.Durum.Value);
+        if (filtre.VeterinerId.HasValue)
+            sorgu = sorgu.Where(r => r.VeterinerId == filtre.VeterinerId.Value);
+        if (filtre.Baslangic.HasValue)
+        {
+            var bas = filtre.Baslangic.Value.ToDateTime(TimeOnly.MinValue);      // o günün 00:00'ı
+            sorgu = sorgu.Where(r => r.BaslangicZamani >= bas);
+        }
+        if (filtre.Bitis.HasValue)
+        {
+            var ertesiGun = filtre.Bitis.Value.AddDays(1).ToDateTime(TimeOnly.MinValue);   // bitiş günü DAHİL
+            sorgu = sorgu.Where(r => r.BaslangicZamani < ertesiGun);
+        }
+
+        return sorgu
+            .Include(r => r.EvcilHayvan).ThenInclude(h => h.Sahip)   // ThenInclude: ilişkinin ilişkisi
+            .Include(r => r.Veteriner)
+            .Include(r => r.Hizmet)
+            .OrderByDescending(r => r.BaslangicZamani)
+            .ToListAsync();   // <-- SQL burada çalışır
+    }
+
+    // Hekimin/adminin göreceği detay: hayvan, sahibi, aşıları. Yetkisi yoksa null (-> 404).
+    public Task<Randevu?> YonetimDetayAsync(int randevuId, string kullaniciId, bool adminMi) =>
+        YetkiliRandevular(kullaniciId, adminMi)
+            .Include(r => r.EvcilHayvan).ThenInclude(h => h.Sahip)
+            .Include(r => r.EvcilHayvan).ThenInclude(h => h.AsiKayitlari)
+            .Include(r => r.Veteriner)
+            .Include(r => r.Hizmet)
+            .FirstOrDefaultAsync(r => r.Id == randevuId);
+
+    // Hayvanın önceki TAMAMLANMIŞ muayeneleri (hekim hastanın geçmişini görsün).
+    // Sadece yetki kontrolünden geçmiş bir randevunun detay sayfasından çağrılır.
+    public Task<List<Randevu>> OncekiMuayenelerAsync(int evcilHayvanId, int haricRandevuId) =>
+        _db.Randevular
+            .Where(r => r.EvcilHayvanId == evcilHayvanId && r.Id != haricRandevuId
+                        && r.Durum == RandevuDurumu.Tamamlandi)
+            .Include(r => r.Veteriner)
+            .Include(r => r.Hizmet)
+            .OrderByDescending(r => r.BaslangicZamani)
+            .ToListAsync();
+
+    // DURUM GEÇİŞLERİ (durum makinesi). Her metod önce "şu anki durum buna izin veriyor mu?" diye bakar.
+
+    // Bekliyor -> Onaylandı
+    public async Task<IslemSonucu> OnaylaAsync(int randevuId, string kullaniciId, bool adminMi)
+    {
+        var randevu = await YetkiliRandevular(kullaniciId, adminMi).FirstOrDefaultAsync(r => r.Id == randevuId);
+        if (randevu == null) return IslemSonucu.Bulunamadi("Randevu bulunamadı.");
+
+        if (randevu.Durum != RandevuDurumu.Bekliyor)
+            return IslemSonucu.Basarisiz($"Sadece onay bekleyen randevular onaylanabilir (şu anki durum: {randevu.Durum.Metin()}).");
+        // Saati geçmiş bir talebi onaylamak anlamsız; böyle bir talep ancak reddedilebilir.
+        if (randevu.BaslangicZamani <= DateTime.Now)
+            return IslemSonucu.Basarisiz("Zamanı geçmiş bir randevu onaylanamaz; reddedebilirsiniz.");
+
+        randevu.Durum = RandevuDurumu.Onaylandi;
+        await _db.SaveChangesAsync();
+        return IslemSonucu.Tamam();
+    }
+
+    // Bekliyor -> Reddedildi  (saat boşalır, çünkü çakışma kontrolü sadece aktif randevulara bakar)
+    public async Task<IslemSonucu> ReddetAsync(int randevuId, string kullaniciId, bool adminMi)
+    {
+        var randevu = await YetkiliRandevular(kullaniciId, adminMi).FirstOrDefaultAsync(r => r.Id == randevuId);
+        if (randevu == null) return IslemSonucu.Bulunamadi("Randevu bulunamadı.");
+
+        if (randevu.Durum != RandevuDurumu.Bekliyor)
+            return IslemSonucu.Basarisiz($"Sadece onay bekleyen randevular reddedilebilir (şu anki durum: {randevu.Durum.Metin()}).");
+
+        randevu.Durum = RandevuDurumu.Reddedildi;
+        await _db.SaveChangesAsync();
+        return IslemSonucu.Tamam();
+    }
+
+    // Onaylandı -> Tamamlandı (muayene notuyla). Zaten Tamamlandı ise sadece not güncellenir.
+    public async Task<IslemSonucu> MuayeneNotuKaydetAsync(int randevuId, string? muayeneNotu, string kullaniciId, bool adminMi)
+    {
+        var randevu = await YetkiliRandevular(kullaniciId, adminMi).FirstOrDefaultAsync(r => r.Id == randevuId);
+        if (randevu == null) return IslemSonucu.Bulunamadi("Randevu bulunamadı.");
+
+        if (randevu.Durum != RandevuDurumu.Onaylandi && randevu.Durum != RandevuDurumu.Tamamlandi)
+            return IslemSonucu.Basarisiz("Muayene notu sadece onaylanmış randevulara girilebilir.");
+        if (randevu.BaslangicZamani > DateTime.Now)
+            return IslemSonucu.Basarisiz("Randevu saati gelmeden muayene notu girilemez.");
+
+        // Sunucu tarafı doğrulama (formdaki required/maxlength sadece kolaylık; atlanabilir).
+        muayeneNotu = muayeneNotu?.Trim();
+        if (string.IsNullOrEmpty(muayeneNotu) || muayeneNotu.Length < 5)
+            return IslemSonucu.Basarisiz("Muayene notu en az 5 karakter olmalıdır.");
+        if (muayeneNotu.Length > 2000)
+            return IslemSonucu.Basarisiz("Muayene notu en fazla 2000 karakter olabilir.");
+
+        randevu.MuayeneNotu = muayeneNotu;
+        randevu.Durum = RandevuDurumu.Tamamlandi;
+        await _db.SaveChangesAsync();
+        return IslemSonucu.Tamam();
+    }
+
+    // Admin: randevuyu kalıcı olarak siler (ör. hatalı girilmiş kayıt).
+    // İptal ile farkı: iptal kaydı tutar ve sadece durumu değiştirir; silme kaydı tamamen kaldırır.
+    public async Task<IslemSonucu> SilAsync(int randevuId)
+    {
+        var randevu = await _db.Randevular.FindAsync(randevuId);
+        if (randevu == null) return IslemSonucu.Bulunamadi("Randevu bulunamadı.");
+
+        _db.Randevular.Remove(randevu);
+        await _db.SaveChangesAsync();
+        return IslemSonucu.Tamam();
+    }
+
     // ---------------- Yardımcılar ----------------
+
+    // Yetki filtresi TEK YERDE: admin hepsini, hekim sadece kendininkini görür.
+    // Hekimin bütün işlemleri (liste, detay, onay, red, muayene) bu sorgudan başlar;
+    // başka hekimin randevusu hiç dönmediği için 404 olur (Gün 5'teki sahiplik mantığının aynısı).
+    private IQueryable<Randevu> YetkiliRandevular(string kullaniciId, bool adminMi) =>
+        _db.Randevular.Where(r => adminMi || r.Veteriner.KullaniciId == kullaniciId);
 
     private Task<bool> HekimHizmetiVeriyorMuAsync(int veterinerId, int hizmetId) =>
         _db.Veterinerler.AnyAsync(v => v.Id == veterinerId && v.Hizmetler.Any(h => h.Id == hizmetId));
