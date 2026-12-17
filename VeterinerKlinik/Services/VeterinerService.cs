@@ -23,6 +23,22 @@ public class VeterinerService
            .OrderBy(v => v.AdSoyad)
            .ToListAsync();
 
+    // REST API (Gün 8): hekimleri LINQ ile filtreleyerek listeler. İki filtre de isteğe bağlı.
+    //   hizmetId  -> sadece o hizmeti verebilen hekimler (çoka-çok: Any -> SQL'de EXISTS)
+    //   uzmanlik  -> uzmanlık metninde geçenler (Contains -> SQL'de LIKE '%...%')
+    public Task<List<Veteriner>> AraAsync(int? hizmetId, string? uzmanlik)
+    {
+        IQueryable<Veteriner> sorgu = _db.Veterinerler.Include(v => v.Hizmetler);
+        if (hizmetId.HasValue)
+            sorgu = sorgu.Where(v => v.Hizmetler.Any(h => h.Id == hizmetId.Value));
+        if (!string.IsNullOrWhiteSpace(uzmanlik))
+        {
+            var aranan = uzmanlik.Trim();
+            sorgu = sorgu.Where(v => v.Uzmanlik.Contains(aranan));
+        }
+        return sorgu.OrderBy(v => v.AdSoyad).ToListAsync();
+    }
+
     // Detay sayfası için hekimi hizmetleri, müsaitlikleri ve hesabıyla birlikte getirir.
     public Task<Veteriner?> DetayGetirAsync(int id) =>
         _db.Veterinerler

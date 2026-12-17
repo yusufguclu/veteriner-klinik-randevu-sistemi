@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinik.Data;
+using VeterinerKlinik.Dtos;
 using VeterinerKlinik.Models;
 
 namespace VeterinerKlinik.Services;
@@ -132,11 +133,58 @@ public class RandevuService
         return (IslemSonucu.Tamam(), randevu.Id);
     }
 
+    // ---------------------------------------------------------------
+    // UYGUN HEKİMLER (Gün 8): "Belirli bir tarihte, seçilen hizmet için uygun hekimler".
+    // Hizmeti veren her hekim için UygunSaatlerAsync çağrılır; o gün en az bir boş saati olanlar döner.
+    // Yeni bir kural YAZMADIK: sayfadaki "Randevu Al" ekranının kullandığı metodun aynısı.
+    // Gün 9'da MCP "uygun_saatler" aracı da bunu çağıracak.
+    // ---------------------------------------------------------------
+    public async Task<List<(Veteriner Hekim, List<TimeOnly> Saatler)>> UygunHekimlerAsync(int hizmetId, DateOnly tarih)
+    {
+        var sonuc = new List<(Veteriner, List<TimeOnly>)>();
+        foreach (var hekim in await HizmetiVerenHekimlerAsync(hizmetId))
+        {
+            var saatler = await UygunSaatlerAsync(hekim.Id, hizmetId, tarih);
+            if (saatler.Count > 0) sonuc.Add((hekim, saatler));
+        }
+        return sonuc;
+    }
+
+    // ---------------------------------------------------------------
+    // RAPOR (Gün 8): Hizmet türüne göre randevu sayısı ve ciro.
+    // LINQ GroupBy -> SQL'de GROUP BY. Count/Sum da SQL'de (COUNT, SUM) hesaplanır;
+    // tüm randevular belleğe çekilmez, veritabanından sadece özet satırlar gelir.
+    // CİRO = sadece TAMAMLANAN randevuların ücreti. Bekleyen/onaylı randevu henüz gerçekleşmedi,
+    // iptal/red edilen hiç gerçekleşmeyecek; bunları ciroya katmak yanıltıcı olurdu.
+    // Ücret, randevudaki SNAPSHOT (Gün 6): hizmetin fiyatı sonradan değişse de rapor değişmez.
+    // ---------------------------------------------------------------
+    public async Task<List<HizmetCiroDto>> HizmetCiroRaporuAsync(RandevuFiltresi filtre)
+    {
+        var satirlar = await FiltreUygula(_db.Randevular, filtre)
+            .GroupBy(r => new { r.HizmetId, r.Hizmet.Ad })      // her hizmet bir grup
+            .Select(g => new                                     // anonim tip: EF bunu SQL'e çevirebilir
+            {
+                g.Key.HizmetId,
+                g.Key.Ad,
+                Toplam = g.Count(),                                                       // COUNT(*)
+                Tamamlanan = g.Count(r => r.Durum == RandevuDurumu.Tamamlandi),           // COUNT(CASE ...)
+                IptalRed = g.Count(r => r.Durum == RandevuDurumu.IptalEdildi || r.Durum == RandevuDurumu.Reddedildi),
+                Ciro = g.Sum(r => r.Durum == RandevuDurumu.Tamamlandi ? r.Ucret : 0m)     // SUM(CASE ...)
+            })
+            .OrderByDescending(s => s.Ciro).ThenBy(s => s.Ad)
+            .ToListAsync();   // <-- SQL burada çalışır
+
+        // Veritabanından gelen özet satırları DTO'ya çeviriyoruz (bu kısım bellekte).
+        return satirlar
+            .Select(s => new HizmetCiroDto(s.HizmetId, s.Ad, s.Toplam, s.Tamamlanan, s.IptalRed, s.Ciro))
+            .ToList();
+    }
+
     // Üyenin tüm hayvanlarının randevuları (yeniden eskiye).
     // Sahiplik randevunun HAYVANI üzerinden kontrol edilir: r.EvcilHayvan.SahipId
-    public Task<List<Randevu>> UyeRandevulariAsync(string kullaniciId) =>
-        _db.Randevular
-            .Where(r => r.EvcilHayvan.SahipId == kullaniciId)
+    // filtre (Gün 8): REST API'de üye de ?Durum=...&Baslangic=... ile süzebilsin diye. MVC sayfası filtre vermez.
+    public Task<List<Randevu>> UyeRandevulariAsync(string kullaniciId, RandevuFiltresi? filtre = null) =>
+        FiltreUygula(_db.Randevular.Where(r => r.EvcilHayvan.SahipId == kullaniciId), filtre)
             .Include(r => r.EvcilHayvan)
             .Include(r => r.Veteriner)
             .Include(r => r.Hizmet)
@@ -185,23 +233,9 @@ public class RandevuService
     // Filtrelenmiş randevu listesi. LINQ'in gücü: sorgu adım adım KURULUR, en sonda tek bir SQL olarak çalışır.
     public Task<List<Randevu>> YonetimListesiAsync(RandevuFiltresi filtre, string kullaniciId, bool adminMi)
     {
-        // IQueryable: henüz çalışmamış bir sorgu. Her .Where ona bir şart EKLER (SQL'de AND).
-        IQueryable<Randevu> sorgu = YetkiliRandevular(kullaniciId, adminMi);
-
-        if (filtre.Durum.HasValue)
-            sorgu = sorgu.Where(r => r.Durum == filtre.Durum.Value);
-        if (filtre.VeterinerId.HasValue)
-            sorgu = sorgu.Where(r => r.VeterinerId == filtre.VeterinerId.Value);
-        if (filtre.Baslangic.HasValue)
-        {
-            var bas = filtre.Baslangic.Value.ToDateTime(TimeOnly.MinValue);      // o günün 00:00'ı
-            sorgu = sorgu.Where(r => r.BaslangicZamani >= bas);
-        }
-        if (filtre.Bitis.HasValue)
-        {
-            var ertesiGun = filtre.Bitis.Value.AddDays(1).ToDateTime(TimeOnly.MinValue);   // bitiş günü DAHİL
-            sorgu = sorgu.Where(r => r.BaslangicZamani < ertesiGun);
-        }
+        // IQueryable: henüz çalışmamış bir sorgu. Önce yetki şartı, sonra filtre şartları eklenir.
+        // (Filtre adımları Gün 8'de FiltreUygula yardımcısına taşındı: üye listesi ve rapor da kullanıyor.)
+        IQueryable<Randevu> sorgu = FiltreUygula(YetkiliRandevular(kullaniciId, adminMi), filtre);
 
         return sorgu
             .Include(r => r.EvcilHayvan).ThenInclude(h => h.Sahip)   // ThenInclude: ilişkinin ilişkisi
@@ -307,6 +341,29 @@ public class RandevuService
     // başka hekimin randevusu hiç dönmediği için 404 olur (Gün 5'teki sahiplik mantığının aynısı).
     private IQueryable<Randevu> YetkiliRandevular(string kullaniciId, bool adminMi) =>
         _db.Randevular.Where(r => adminMi || r.Veteriner.KullaniciId == kullaniciId);
+
+    // Filtre şartlarını sorguya ekler. Her .Where bir şart EKLER (SQL'de AND); null olan filtre atlanır.
+    // Admin/hekim listesi, üye listesi ve ciro raporu bu TEK metodu kullanır (tarih kuralı tek yerde).
+    private static IQueryable<Randevu> FiltreUygula(IQueryable<Randevu> sorgu, RandevuFiltresi? filtre)
+    {
+        if (filtre == null) return sorgu;
+
+        if (filtre.Durum.HasValue)
+            sorgu = sorgu.Where(r => r.Durum == filtre.Durum.Value);
+        if (filtre.VeterinerId.HasValue)
+            sorgu = sorgu.Where(r => r.VeterinerId == filtre.VeterinerId.Value);
+        if (filtre.Baslangic.HasValue)
+        {
+            var bas = filtre.Baslangic.Value.ToDateTime(TimeOnly.MinValue);      // o günün 00:00'ı
+            sorgu = sorgu.Where(r => r.BaslangicZamani >= bas);
+        }
+        if (filtre.Bitis.HasValue)
+        {
+            var ertesiGun = filtre.Bitis.Value.AddDays(1).ToDateTime(TimeOnly.MinValue);   // bitiş günü DAHİL
+            sorgu = sorgu.Where(r => r.BaslangicZamani < ertesiGun);
+        }
+        return sorgu;
+    }
 
     private Task<bool> HekimHizmetiVeriyorMuAsync(int veterinerId, int hizmetId) =>
         _db.Veterinerler.AnyAsync(v => v.Id == veterinerId && v.Hizmetler.Any(h => h.Id == hizmetId));

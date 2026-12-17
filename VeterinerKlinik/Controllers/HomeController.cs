@@ -11,6 +11,14 @@ public class HomeController : Controller
         return View();
     }
 
+    // /Home/Hekimler -> "Hekimlerimiz" sayfası. Sayfa BOŞ bir iskelet olarak gelir;
+    // veriler tarayıcıda jQuery AJAX ile REST API'den (/api/hekimler, /api/hizmetler) çekilir.
+    // Bu yüzden action'da hiçbir servis çağrısı yok (Gün 8).
+    public IActionResult Hekimler()
+    {
+        return View();
+    }
+
     public IActionResult Privacy()
     {
         return View();

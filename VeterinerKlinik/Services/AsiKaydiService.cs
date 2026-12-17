@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using VeterinerKlinik.Data;
+using VeterinerKlinik.Dtos;
 using VeterinerKlinik.Models;
 
 namespace VeterinerKlinik.Services;
@@ -19,6 +20,42 @@ public class AsiKaydiService
         _db.AsiKayitlari
             .Include(a => a.EvcilHayvan)
             .FirstOrDefaultAsync(a => a.Id == id && a.EvcilHayvan.SahipId == kullaniciId);   // <-- SAHİPLİK
+
+    // ---------------------------------------------------------------
+    // AŞI TAKVİMİ (Gün 8): bir hayvanın aşı geçmişi + yaklaşan ve geciken dozları.
+    // Başkasının hayvanıysa null (-> API'de 404).  Gün 9'da MCP "asi_takvimi" aracı da bunu kullanacak.
+    //
+    // Yaklaşan/geciken nasıl bulunuyor? Aynı aşı birden çok kez yapılmış olabilir
+    // (Kuduz 2025, Kuduz 2026). Eski kaydın "sonraki doz" tarihi, yeni doz yapıldığı için artık geçersiz.
+    // Bu yüzden her aşı ADINA göre gruplanır (GroupBy) ve sadece EN SON yapılan kayda bakılır:
+    //   sonraki doz bugün veya ileride -> YAKLAŞAN,  geçmişte -> GECİKEN (yapılması unutulmuş).
+    // ---------------------------------------------------------------
+    public async Task<AsiTakvimiDto?> AsiTakvimiAsync(int hayvanId, string kullaniciId)
+    {
+        var hayvan = await _db.EvcilHayvanlar
+            .Include(h => h.AsiKayitlari)
+            .FirstOrDefaultAsync(h => h.Id == hayvanId && h.SahipId == kullaniciId);   // <-- SAHİPLİK
+        if (hayvan == null) return null;
+
+        var bugun = DateOnly.FromDateTime(DateTime.Today);
+
+        // Aşı kayıtları zaten belleğe geldi (Include); gruplamayı bellekte yapıyoruz (LINQ to Objects).
+        var dozlar = hayvan.AsiKayitlari
+            .GroupBy(a => a.AsiAdi.Trim().ToLower())                          // aynı aşı = aynı grup
+            .Select(g => g.OrderByDescending(a => a.YapildigiTarih).First())  // her grubun en son kaydı
+            .Where(a => a.SonrakiDozTarihi.HasValue)                          // tekrar dozu olmayanlar hariç
+            .Select(a => new AsiDozuDto(a.AsiAdi, a.SonrakiDozTarihi!.Value,
+                                        a.SonrakiDozTarihi.Value.DayNumber - bugun.DayNumber))
+            .OrderBy(d => d.DozTarihi)
+            .ToList();
+
+        return new AsiTakvimiDto(
+            hayvan.Id,
+            hayvan.Ad,
+            hayvan.AsiKayitlari.OrderByDescending(a => a.YapildigiTarih).Select(a => a.ToDto()).ToList(),
+            dozlar.Where(d => d.KalanGun >= 0).ToList(),
+            dozlar.Where(d => d.KalanGun < 0).ToList());
+    }
 
     public async Task<IslemSonucu> EkleAsync(AsiKaydi asi, string kullaniciId)
     {

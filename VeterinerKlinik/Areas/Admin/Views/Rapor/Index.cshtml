@@ -1,0 +1,98 @@
+@{
+    ViewData["Title"] = "Ciro Raporu";
+    var bugun = DateTime.Today;
+    var ayBasi = new DateTime(bugun.Year, bugun.Month, 1);
+}
+
+<div class="card shadow-sm">
+    <div class="card-header fw-semibold">📊 Hizmet türüne göre randevu sayısı ve ciro</div>
+    <div class="card-body">
+        <form id="raporForm" class="row g-2 align-items-end mb-3">
+            <div class="col-sm-4 col-md-3">
+                <label for="baslangic" class="form-label small">Başlangıç</label>
+                <input id="baslangic" type="date" class="form-control form-control-sm" value="@ayBasi.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-sm-4 col-md-3">
+                <label for="bitis" class="form-label small">Bitiş</label>
+                <input id="bitis" type="date" class="form-control form-control-sm" value="@ayBasi.AddMonths(1).AddDays(-1).ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-sm-4 col-md-3">
+                <button type="submit" class="btn btn-primary btn-sm">Raporla</button>
+                <button type="button" id="tumZamanlar" class="btn btn-outline-secondary btn-sm">Tüm zamanlar</button>
+            </div>
+        </form>
+
+        <div id="raporHata"></div>
+        <div class="table-responsive">
+            <table class="table table-sm table-striped align-middle">
+                <thead>
+                    <tr>
+                        <th>Hizmet</th>
+                        <th class="text-end">Toplam randevu</th>
+                        <th class="text-end">Tamamlanan</th>
+                        <th class="text-end">İptal / Red</th>
+                        <th class="text-end">Ciro</th>
+                    </tr>
+                </thead>
+                <tbody id="raporSatirlari"></tbody>
+                <tfoot class="fw-semibold" id="raporToplam"></tfoot>
+            </table>
+        </div>
+        <p class="small text-muted mb-0">
+            Ciro yalnızca <strong>tamamlanan</strong> randevuların ücretinden hesaplanır (randevu alınırken saklanan ücret).
+            Veriler <code>GET /api/raporlar/hizmet-ciro</code> ucundan AJAX ile gelir.
+        </p>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            function tl(sayi) { return sayi.toLocaleString('tr-TR', { style: 'currency', currency: 'TRY' }); }
+
+            function hucre(deger, sagaYasla) {
+                return $('<td>').addClass(sagaYasla ? 'text-end' : '').text(deger);
+            }
+
+            // GET /api/raporlar/hizmet-ciro?Baslangic=..&Bitis=..  (boş parametre gönderilmez = filtre yok)
+            function raporuGetir(parametreler) {
+                $('#raporHata').empty();
+                $.getJSON('/api/raporlar/hizmet-ciro', parametreler)
+                    .done(function (satirlar) {
+                        var govde = $('#raporSatirlari').empty();
+                        var alt = $('#raporToplam').empty();
+                        if (satirlar.length === 0) {
+                            govde.append($('<tr>').append($('<td colspan="5" class="text-muted">').text('Bu aralıkta randevu yok.')));
+                            return;
+                        }
+                        // Toplamları tarayıcıda topluyoruz (sunucu satır başına özet verdi).
+                        var t = { toplam: 0, tamam: 0, iptal: 0, ciro: 0 };
+                        $.each(satirlar, function (i, s) {
+                            govde.append($('<tr>').append(
+                                hucre(s.hizmetAdi), hucre(s.toplamRandevu, true), hucre(s.tamamlananRandevu, true),
+                                hucre(s.iptalVeyaRed, true), hucre(tl(s.ciro), true)));
+                            t.toplam += s.toplamRandevu; t.tamam += s.tamamlananRandevu;
+                            t.iptal += s.iptalVeyaRed; t.ciro += s.ciro;
+                        });
+                        alt.append($('<tr>').append(
+                            hucre('Toplam'), hucre(t.toplam, true), hucre(t.tamam, true), hucre(t.iptal, true), hucre(tl(t.ciro), true)));
+                    })
+                    .fail(function (xhr) {
+                        var mesaj = (xhr.responseJSON && xhr.responseJSON.hata) || ('Rapor alınamadı (HTTP ' + xhr.status + ').');
+                        $('#raporHata').append($('<div class="alert alert-danger py-2">').text(mesaj));
+                    });
+            }
+
+            $('#raporForm').on('submit', function (e) {
+                e.preventDefault();
+                raporuGetir({ Baslangic: $('#baslangic').val(), Bitis: $('#bitis').val() });
+            });
+            $('#tumZamanlar').on('click', function () {
+                $('#baslangic, #bitis').val('');
+                raporuGetir({});
+            });
+
+            $('#raporForm').trigger('submit');   // sayfa açılınca bu ayın raporu
+        });
+    </script>
+}

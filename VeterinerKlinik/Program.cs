@@ -16,8 +16,17 @@ using VeterinerKlinik.Services;
 var builder = WebApplication.CreateBuilder(args);
 
 // ---------- 1) SERVİS KAYDI (DI) ----------
-// MVC'nin Controller + View (Razor) altyapısını ekler.
-builder.Services.AddControllersWithViews();
+// MVC'nin Controller + View (Razor) altyapısını ekler. REST API controller'ları da aynı altyapıyı kullanır.
+// AddJsonOptions: API'nin döndürdüğü JSON'un biçimi (Gün 8).
+builder.Services.AddControllersWithViews()
+    .AddJsonOptions(options =>
+    {
+        // Enum'lar sayı (0, 1) yerine adıyla yazılsın: "Durum": "Bekliyor". Okuyan için anlaşılır.
+        options.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
+        // Türkçe karakterler "ü" gibi kaçış dizisi yerine olduğu gibi yazılsın ("Muayene Ücreti").
+        options.JsonSerializerOptions.Encoder =
+            System.Text.Encodings.Web.JavaScriptEncoder.Create(System.Text.Unicode.UnicodeRanges.All);
+    });
 
 // Razor varsayılan olarak ASCII dışı karakterleri kodlar ("ö" -> "&#xF6;").
 // Tarayıcı yine doğru gösterir ama sayfa kaynağı okunaksız olur. Türkçe karakterler
@@ -63,6 +72,27 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.LoginPath = "/Hesap/Giris";
     options.AccessDeniedPath = "/Hesap/ErisimEngellendi";
     options.ExpireTimeSpan = TimeSpan.FromHours(8);
+
+    // REST API (Gün 8): /api/... adreslerinde giriş sayfasına YÖNLENDİRME (302) yapmak yanlış olur;
+    // JSON bekleyen istemci HTML bir giriş sayfası alırdı. API'de doğru cevap durum kodudur:
+    //   401 Unauthorized = "kim olduğunu bilmiyorum, giriş yap"
+    //   403 Forbidden    = "kim olduğunu biliyorum ama bu işe yetkin yok"
+    options.Events.OnRedirectToLogin = context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api"))
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        else
+            context.Response.Redirect(context.RedirectUri);
+        return Task.CompletedTask;
+    };
+    options.Events.OnRedirectToAccessDenied = context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api"))
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        else
+            context.Response.Redirect(context.RedirectUri);
+        return Task.CompletedTask;
+    };
 });
 
 // Servis katmanı (iş kuralları). AddScoped: her HTTP isteği için BİR örnek oluşturulur
@@ -115,6 +145,10 @@ app.MapStaticAssets();       // wwwroot içindeki css/js/resim dosyalarını sun
 // Kullanıcının çalışma sırasında yüklediği hayvan fotoğrafları (wwwroot/uploads/...) o listede
 // yok; onları da sunabilmek için klasik statik dosya middleware'ini ekliyoruz.
 app.UseStaticFiles();
+
+// REST API controller'ları (Controllers/Api) rota şablonu değil, kendi üzerlerindeki
+// [Route("api/...")] etiketleriyle eşleşir (attribute routing). MapControllers bunları açıkça bağlar.
+app.MapControllers();
 
 // AREA rotası: /Admin/Hizmet/Duzenle/3  ->  Areas/Admin içindeki HizmetController.Duzenle(3)
 // "{area:exists}" -> sadece gerçekten var olan bir area adıyla eşleşir.

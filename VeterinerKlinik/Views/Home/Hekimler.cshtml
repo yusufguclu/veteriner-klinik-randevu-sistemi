@@ -1,0 +1,161 @@
+@{
+    ViewData["Title"] = "Hekimlerimiz";
+    // Üye ise boş saatlere tıklayınca "Randevu Al" sayfası seçimler dolu açılsın.
+    var uyeMi = User.IsInRole(Roller.Uye);
+}
+
+@* =====================================================================
+   Bu sayfa verisini SUNUCUDA değil TARAYICIDA dolduruyor (Gün 8):
+   Sayfa önce boş tablolarla gelir, sonra jQuery AJAX ile REST API'ye istek atılır,
+   gelen JSON'dan HTML üretilir. Sayfa YENİLENMEZ, sadece ilgili bölüm değişir.
+   ===================================================================== *@
+
+<h1 class="h3 mb-3">🩺 Hekimlerimiz</h1>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold">Hekim listesi</div>
+            <div class="card-body">
+                <div class="row g-2 mb-3">
+                    <div class="col-sm-6">
+                        <label for="filtreHizmet" class="form-label small">Hizmet</label>
+                        <select id="filtreHizmet" class="form-select form-select-sm hizmet-secimi">
+                            <option value="">Tüm hizmetler</option>
+                        </select>
+                    </div>
+                    <div class="col-sm-6">
+                        <label for="filtreUzmanlik" class="form-label small">Uzmanlık içinde ara</label>
+                        <input id="filtreUzmanlik" class="form-control form-control-sm" placeholder="ör. Cerrahi" />
+                    </div>
+                </div>
+                <div id="hekimListesi"><p class="text-muted small">Yükleniyor…</p></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-header fw-semibold">Uygun hekim bul</div>
+            <div class="card-body">
+                <form id="uygunForm" class="row g-2 mb-3">
+                    <div class="col-sm-5">
+                        <label for="uygunHizmet" class="form-label small">Hizmet</label>
+                        <select id="uygunHizmet" class="form-select form-select-sm hizmet-secimi" required>
+                            <option value="">Seçin…</option>
+                        </select>
+                    </div>
+                    <div class="col-sm-4">
+                        <label for="uygunTarih" class="form-label small">Tarih</label>
+                        <input id="uygunTarih" type="date" class="form-control form-control-sm" required
+                               value="@DateTime.Today.AddDays(1).ToString("yyyy-MM-dd")"
+                               min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                    </div>
+                    <div class="col-sm-3 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary btn-sm w-100">Ara</button>
+                    </div>
+                </form>
+                <div id="uygunSonuc" class="small text-muted">Hizmet ve tarih seçip "Ara"ya basın.</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // $(function () { ... }) -> sayfa (DOM) tamamen yüklenince çalış.
+        $(function () {
+            var uyeMi = @(uyeMi ? "true" : "false");
+
+            // GÜVENLİK NOTU: Sunucudan gelen metinleri .html("..." + ad + "...") ile birleştirmiyoruz.
+            // Bir hekim adında <script> olsaydı tarayıcı onu ÇALIŞTIRIRDI (XSS). .text() ise metni
+            // her zaman düz yazı olarak koyar. Bu yüzden elemanları $('<etiket>').text(...) ile üretiyoruz.
+
+            // 1) Hizmetleri çek, iki açılır listeye de doldur.  GET /api/hizmetler
+            $.getJSON('/api/hizmetler')
+                .done(function (hizmetler) {
+                    $.each(hizmetler, function (i, h) {
+                        var metin = h.ad + ' (' + h.sureDakika + ' dk, ' +
+                            h.ucret.toLocaleString('tr-TR', { style: 'currency', currency: 'TRY' }) + ')';
+                        $('.hizmet-secimi').append($('<option>').val(h.id).text(metin));
+                    });
+                });
+
+            // 2) Hekim listesi. Filtre değişince tekrar çağrılır.  GET /api/hekimler?hizmetId=..&uzmanlik=..
+            function hekimleriGetir() {
+                var parametreler = { hizmetId: $('#filtreHizmet').val(), uzmanlik: $('#filtreUzmanlik').val() };
+                $.getJSON('/api/hekimler', parametreler)
+                    .done(function (hekimler) {
+                        var kutu = $('#hekimListesi').empty();
+                        if (hekimler.length === 0) {
+                            kutu.append($('<p class="text-muted small">').text('Bu filtreye uyan hekim yok.'));
+                            return;
+                        }
+                        var liste = $('<ul class="list-group">');
+                        $.each(hekimler, function (i, v) {
+                            var satir = $('<li class="list-group-item">');
+                            satir.append($('<div class="fw-semibold">').text(v.adSoyad));
+                            satir.append($('<div class="small text-muted">').text(v.uzmanlik));
+                            var rozetler = $('<div class="mt-1">');
+                            $.each(v.hizmetler, function (j, ad) {
+                                rozetler.append($('<span class="badge text-bg-light border me-1">').text(ad));
+                            });
+                            liste.append(satir.append(rozetler));
+                        });
+                        kutu.append(liste);
+                    })
+                    .fail(function () {
+                        $('#hekimListesi').empty().append($('<p class="text-danger small">').text('Liste yüklenemedi.'));
+                    });
+            }
+            hekimleriGetir();
+            $('#filtreHizmet').on('change', hekimleriGetir);
+            // Her tuşta istek atmamak için yazmayı bitirmesini 300 ms bekliyoruz (debounce).
+            var zamanlayici;
+            $('#filtreUzmanlik').on('input', function () {
+                clearTimeout(zamanlayici);
+                zamanlayici = setTimeout(hekimleriGetir, 300);
+            });
+
+            // 3) Uygun hekim bul.  GET /api/hekimler/uygun?hizmetId=..&tarih=yyyy-MM-dd
+            $('#uygunForm').on('submit', function (e) {
+                e.preventDefault();   // formun sayfayı yenilemesini engelle; isteği AJAX ile biz atacağız
+                var hizmetId = $('#uygunHizmet').val();
+                var tarih = $('#uygunTarih').val();
+                var kutu = $('#uygunSonuc').empty().append($('<span>').text('Aranıyor…'));
+
+                $.getJSON('/api/hekimler/uygun', { hizmetId: hizmetId, tarih: tarih })
+                    .done(function (sonuc) {
+                        kutu.empty();
+                        if (sonuc.length === 0) {
+                            kutu.append($('<div class="alert alert-warning py-2">').text('Bu tarihte bu hizmet için boş saat yok.'));
+                            return;
+                        }
+                        $.each(sonuc, function (i, h) {
+                            var blok = $('<div class="mb-3">');
+                            blok.append($('<div class="fw-semibold text-dark">').text(h.adSoyad + ' — ' + h.saatler.length + ' boş saat'));
+                            var saatler = $('<div>');
+                            $.each(h.saatler, function (j, saat) {
+                                if (uyeMi) {
+                                    // Üye: saate tıklayınca Randevu Al sayfası hizmet/hekim/tarih seçili açılır.
+                                    var adres = '/Randevu/Al?' + $.param({ HizmetId: hizmetId, VeterinerId: h.hekimId, Tarih: tarih });
+                                    saatler.append($('<a class="btn btn-outline-success btn-sm me-1 mb-1">').attr('href', adres).text(saat));
+                                } else {
+                                    saatler.append($('<span class="badge text-bg-success me-1 mb-1">').text(saat));
+                                }
+                            });
+                            kutu.append(blok.append(saatler));
+                        });
+                        if (!uyeMi) {
+                            kutu.append($('<p class="text-muted">').text('Randevu almak için üye girişi yapın.'));
+                        }
+                    })
+                    .fail(function (xhr) {
+                        // API 400/404'te { "hata": "..." } döner; mesajı kullanıcıya gösteriyoruz.
+                        var mesaj = (xhr.responseJSON && xhr.responseJSON.hata) || 'Arama yapılamadı.';
+                        kutu.empty().append($('<div class="alert alert-danger py-2">').text(mesaj));
+                    });
+            });
+        });
+    </script>
+}
