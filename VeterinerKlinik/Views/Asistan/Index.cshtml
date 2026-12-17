@@ -1,0 +1,83 @@
+@{
+    ViewData["Title"] = "Yapay Zekâ Asistanı (MCP)";
+    var token = ViewBag.Token as string;
+    var mcpAdresi = $"{Context.Request.Scheme}://{Context.Request.Host}/mcp";
+}
+
+<h1 class="h3 mb-3">🤖 Yapay Zekâ Asistanı (MCP)</h1>
+
+<p class="text-muted">
+    Claude Desktop, VS Code veya MCP Inspector gibi bir yapay zekâ istemcisini kliniğimize bağlayabilirsiniz.
+    Asistanınıza <em>"Pamuk'un bir sonraki aşısı ne zaman?"</em> ya da <em>"Yarın muayene için boş saat var mı?"</em>
+    diye sorduğunuzda cevabı doğrudan bu sistemden alır. Asistan <strong>yalnızca sizin</strong> hayvanlarınızı ve randevularınızı görebilir.
+</p>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h2 class="h5">1. Erişim anahtarı (token) oluşturun</h2>
+                @if (token == null)
+                {
+                    <p class="small text-muted mb-3">
+                        Anahtar 7 gün geçerlidir ve sadece bir kez gösterilir. Şifreniz gibi saklayın; kimseyle paylaşmayın.
+                    </p>
+                    <form asp-action="AnahtarOlustur" method="post">
+                        <button type="submit" class="btn btn-primary">🔑 Anahtar oluştur</button>
+                    </form>
+                }
+                else
+                {
+                    <div class="alert alert-warning small mb-2">
+                        Bu anahtarı şimdi kopyalayın; sayfadan ayrılınca tekrar gösterilmez.
+                        Geçerlilik sonu: <strong>@(((DateTime)ViewBag.Bitis).ToString("dd.MM.yyyy HH:mm"))</strong>
+                    </div>
+                    <textarea id="mcpToken" class="form-control font-monospace small" rows="5" readonly>@token</textarea>
+                    <button type="button" id="kopyalaButonu" class="btn btn-outline-primary btn-sm mt-2">📋 Kopyala</button>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h2 class="h5">2. İstemciyi bağlayın</h2>
+                <dl class="small mb-2">
+                    <dt>Sunucu adresi</dt>
+                    <dd><code>@mcpAdresi</code></dd>
+                    <dt>Bağlantı türü</dt>
+                    <dd>Streamable HTTP</dd>
+                    <dt>Kimlik doğrulama başlığı</dt>
+                    <dd><code>Authorization: Bearer &lt;anahtar&gt;</code></dd>
+                </dl>
+                <p class="small text-muted mb-1">MCP Inspector ile denemek için terminalde:</p>
+                <pre class="small bg-light p-2 rounded mb-0"><code>npx @@modelcontextprotocol/inspector</code></pre>
+            </div>
+        </div>
+
+        <div class="card shadow-sm mt-3">
+            <div class="card-body">
+                <h2 class="h5">Asistanın kullanabildiği araçlar</h2>
+                <ul class="small mb-0">
+                    <li><code>hizmetler</code> – hizmet listesi, süre ve ücret</li>
+                    <li><code>uygun_saatler</code> – bir gün için boş hekim ve saatler</li>
+                    <li><code>hayvanlarim</code> – kayıtlı evcil hayvanlarınız</li>
+                    <li><code>asi_takvimi</code> – aşı geçmişi, yaklaşan ve geciken dozlar</li>
+                    <li><code>randevularim</code> – randevularınız ve durumları</li>
+                    <li><code>randevu_olustur</code> – "Onay bekliyor" randevu oluşturur</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Panoya kopyalama (jQuery ile olay bağlama).
+        $('#kopyalaButonu').on('click', function () {
+            navigator.clipboard.writeText($('#mcpToken').val());
+            $(this).text('✅ Kopyalandı');
+        });
+    </script>
+}

@@ -104,7 +104,65 @@ builder.Services.AddScoped<EvcilHayvanService>();
 builder.Services.AddScoped<AsiKaydiService>();
 builder.Services.AddScoped<RandevuService>();
 
+// ---------- MCP SUNUCUSU + TOKEN İLE KORUMA (Gün 9) ----------
+// 1) İmza anahtarı: user-secrets'tan okunur (repoya GİRMEZ). Ayarlamak için (VeterinerKlinik klasöründe):
+//      dotnet user-secrets set "Jwt:Anahtar" "<en az 32 karakterlik rastgele bir metin>"
+//    Anahtar yoksa uygulama yine açılır ama her açılışta RASTGELE bir anahtar üretir:
+//    o zaman eski token'lar yeniden başlatınca geçersiz olur (uyarı loglanır).
+var jwtAnahtarMetni = builder.Configuration["Jwt:Anahtar"];
+var jwtAnahtarGecici = string.IsNullOrWhiteSpace(jwtAnahtarMetni);
+var jwtAnahtarBaytlari = jwtAnahtarGecici
+    ? System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)
+    : System.Text.Encoding.UTF8.GetBytes(jwtAnahtarMetni!);
+if (jwtAnahtarBaytlari.Length < 32)
+    throw new InvalidOperationException("Jwt:Anahtar en az 32 karakter olmalı (HMAC-SHA256 için 256 bit).");
+var jwtAnahtari = new Microsoft.IdentityModel.Tokens.SymmetricSecurityKey(jwtAnahtarBaytlari);
+builder.Services.AddSingleton(new TokenService(jwtAnahtari));
+
+// 2) Kimlik doğrulama: Identity'nin ÇEREZ şeması varsayılan olarak KALIR (site sayfaları çerezle çalışır).
+//    Yanına "Bearer" adında İKİNCİ bir şema ekliyoruz: "Authorization: Bearer <token>" başlığını okur,
+//    imzayı, yayıncıyı, hedefi ve süreyi kontrol eder. Bu şemayı sadece /mcp ucu kullanır.
+builder.Services.AddAuthentication()
+    .AddJwtBearer(Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerDefaults.AuthenticationScheme, options =>
+    {
+        options.TokenValidationParameters = new Microsoft.IdentityModel.Tokens.TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = TokenService.Yayinci,
+            ValidateAudience = true,
+            ValidAudience = TokenService.Hedef,
+            ValidateLifetime = true,                 // süresi dolan token reddedilir
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = jwtAnahtari,          // imza bu anahtarla kontrol edilir
+            ClockSkew = TimeSpan.FromMinutes(1)
+        };
+        // MapInboundClaims (varsayılan true): token'daki "sub" -> ClaimTypes.NameIdentifier, "role" -> ClaimTypes.Role.
+        // Böylece MCP'de de sitedeki gibi User.FindFirstValue(ClaimTypes.NameIdentifier) ve rol kontrolü çalışır.
+    });
+
+// 3) Yetki politikası: "McpErisimi" = Bearer şemasıyla doğrulanmış + Uye rolünde olmalı.
+//    AddAuthenticationSchemes("Bearer"): bu uçta ÇEREZ geçmez. Tarayıcıda giriş yapmış olmak
+//    MCP için yetmez; token şart. Başarısızsa 401 (giriş sayfasına yönlendirme YOK).
+builder.Services.AddAuthorization(options =>
+    options.AddPolicy("McpErisimi", policy => policy
+        .AddAuthenticationSchemes(Microsoft.AspNetCore.Authentication.JwtBearer.JwtBearerDefaults.AuthenticationScheme)
+        .RequireAuthenticatedUser()
+        .RequireRole(Roller.Uye)));
+
+// 4) MCP sunucusu: HTTP üzerinden (Streamable HTTP; bu sürümde varsayılan "stateless":
+//    her istek kendi içinde tamamdır, sunucu oturum tutmaz). Araçlar Mcp/VeterinerAraclari.cs'te.
+//    IHttpContextAccessor: araç sınıfının o anki isteğin kullanıcısına (token'daki Id) ulaşabilmesi için.
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddMcpServer()
+    .WithHttpTransport()
+    .WithTools<VeterinerKlinik.Mcp.VeterinerAraclari>();
+
 var app = builder.Build();
+
+if (jwtAnahtarGecici)
+    app.Logger.LogWarning("Jwt:Anahtar ayarlı değil; geçici rastgele anahtar kullanılıyor. " +
+                          "MCP token'ları uygulama yeniden başlayınca geçersiz olur. Ayarlamak için: " +
+                          "dotnet user-secrets set \"Jwt:Anahtar\" \"<en az 32 karakter>\"");
 
 // Uygulama açılırken: bekleyen migration'ları uygula, rolleri ve başlangıç
 // kullanıcılarını oluştur (yoksa). Ayrıntılar Data/VeriTohumlayici.cs içinde.
@@ -149,6 +207,10 @@ app.UseStaticFiles();
 // REST API controller'ları (Controllers/Api) rota şablonu değil, kendi üzerlerindeki
 // [Route("api/...")] etiketleriyle eşleşir (attribute routing). MapControllers bunları açıkça bağlar.
 app.MapControllers();
+
+// MCP ucu: http://localhost:5184/mcp  — sadece "McpErisimi" politikasını geçen (geçerli token + Uye) istekler.
+// MCP istemcisi (Inspector, Claude Desktop...) tüm araç çağrılarını bu tek adrese POST eder (JSON-RPC).
+app.MapMcp("/mcp").RequireAuthorization("McpErisimi");
 
 // AREA rotası: /Admin/Hizmet/Duzenle/3  ->  Areas/Admin içindeki HizmetController.Duzenle(3)
 // "{area:exists}" -> sadece gerçekten var olan bir area adıyla eşleşir.

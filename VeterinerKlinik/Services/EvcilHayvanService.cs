@@ -49,6 +49,22 @@ public class EvcilHayvanService
             .Include(h => h.AsiKayitlari)
             .FirstOrDefaultAsync(h => h.Id == id && h.SahipId == kullaniciId);   // <-- SAHİPLİK ŞARTI
 
+    // ADA GÖRE BULMA (Gün 9): MCP'de kullanıcı "Pamuk'un aşısı ne zaman?" diye sorar; id bilmez.
+    // Sadece BU kullanıcının hayvanları arasında aranır -> başkasının "Pamuk"u asla bulunmaz.
+    // Karşılaştırma Türkçe kültürüyle ve büyük/küçük harf duyarsız: "PAMUK" = "pamuk", "IŞIK" = "ışık".
+    // (Veritabanı karşılaştırması İ/ı harflerini Türkçe kurallarla bilmeyebilir; üyenin hayvan sayısı az
+    //  olduğu için listeyi çekip bellekte karşılaştırmak hem doğru hem yeterince hızlı.)
+    // Aynı adda birden fazla hayvan olabilir; bu yüzden liste döner, karar çağırana kalır.
+    public async Task<List<EvcilHayvan>> AdaGoreBulAsync(string ad, string kullaniciId)
+    {
+        var turkce = new System.Globalization.CultureInfo("tr-TR");
+        var aranan = ad.Trim();
+        var hayvanlar = await ListeleAsync(kullaniciId);
+        return hayvanlar
+            .Where(h => string.Compare(h.Ad.Trim(), aranan, turkce, System.Globalization.CompareOptions.IgnoreCase) == 0)
+            .ToList();
+    }
+
     public async Task<IslemSonucu> EkleAsync(EvcilHayvan hayvan, IFormFile? fotograf, string kullaniciId)
     {
         var kontrol = BilgileriKontrolEt(hayvan, fotograf);
