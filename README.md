@@ -89,9 +89,11 @@ dotnet tool restore
 # MCP token imza anahtarı (repoda tutulmaz; kendi bilgisayarınızda user-secrets'a yazılır)
 dotnet user-secrets set "Jwt:Anahtar" "buraya-en-az-32-karakterlik-rastgele-bir-metin-yazin" --project VeterinerKlinik
 
-dotnet run --project VeterinerKlinik      # http://localhost:5184
+dotnet run --project VeterinerKlinik --launch-profile http      # http://localhost:5184
 ```
 
+- `--launch-profile http`, uygulamayı **Development** ortamında başlatır. `dotnet user-secrets` ile yazılan ayarlar yalnızca Development ortamında okunur; uygulama başka bir ortamda çalıştırılırsa `Jwt:Anahtar` görülmez.
+- `dotnet tool restore`, projeye ait `dotnet ef` aracını kurar. Yalnızca migration komutları için gerekir; uygulamayı çalıştırmak için şart değildir.
 - Uygulama ilk açılışta veritabanını (`VeterinerKlinikDb`) migration'larla **kendisi oluşturur**. Rolleri, admin hesabını, 3 hekimi, 6 hizmeti, müsaitlikleri ve bir örnek üyeyi de ekler.
 - Bağlantı dizesi `appsettings.json` içindedir ve parola içermez (Windows kimlik doğrulaması, `Trusted_Connection`).
 - `Jwt:Anahtar` ayarlanmazsa uygulama yine açılır, ama her açılışta geçici bir anahtar üretir ve uyarı yazar. Bu durumda MCP token'ları yeniden başlatınca geçersiz olur.
