@@ -7,7 +7,7 @@ namespace VeterinerKlinik.Services;
 // =====================================================================
 // MCP ERİŞİM ANAHTARI (Gün 9) = JWT (JSON Web Token)
 //
-// NEDEN çerez değil de token? MCP istemcisi (Claude Desktop, VS Code, MCP Inspector) bir tarayıcı
+// NEDEN çerez değil de token? MCP istemcisi (VS Code, MCP Inspector) bir tarayıcı
 // değildir; sitemizin giriş çerezine sahip olamaz. Onun yerine her isteğe şu başlığı ekler:
 //     Authorization: Bearer eyJhbGciOi...
 //

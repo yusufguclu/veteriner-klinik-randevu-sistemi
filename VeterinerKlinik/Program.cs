@@ -209,7 +209,7 @@ app.UseStaticFiles();
 app.MapControllers();
 
 // MCP ucu: http://localhost:5184/mcp  — sadece "McpErisimi" politikasını geçen (geçerli token + Uye) istekler.
-// MCP istemcisi (Inspector, Claude Desktop...) tüm araç çağrılarını bu tek adrese POST eder (JSON-RPC).
+// MCP istemcisi (MCP Inspector, VS Code...) tüm araç çağrılarını bu tek adrese POST eder (JSON-RPC).
 app.MapMcp("/mcp").RequireAuthorization("McpErisimi");
 
 // AREA rotası: /Admin/Hizmet/Duzenle/3  ->  Areas/Admin içindeki HizmetController.Duzenle(3)

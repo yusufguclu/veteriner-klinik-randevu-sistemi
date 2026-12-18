@@ -44,7 +44,7 @@ ASP.NET Core MVC (.NET 10) ile geliştirilmiş, tek bir veteriner kliniği için
   - Randevu "Onay bekliyor" durumunda oluşur. İlgili hekim ya da admin onaylar veya reddeder.
   - Randevu saati gelince hekim muayene notunu girer ve randevu "Tamamlandı" olur.
 - **REST API:** Hekim listeleme, uygun hekim bulma, aşı takvimi ve hizmet bazında ciro raporu gibi LINQ sorguları DTO olarak sunulur. Bazı sayfalar bu API'yi jQuery AJAX ile kullanır.
-- **MCP sunucusu:** Claude Desktop, VS Code veya MCP Inspector gibi bir yapay zekâ istemcisi kliniğin işlevlerini "araç" olarak çağırabilir. Örneğin *"Pamuk'un bir sonraki aşısı ne zaman?"* sorusunun cevabını doğrudan bu uygulamadan alır.
+- **MCP sunucusu:** VS Code veya MCP Inspector gibi bir MCP istemcisi kliniğin işlevlerini "araç" olarak çağırabilir. Örneğin *"Pamuk'un bir sonraki aşısı ne zaman?"* sorusunun cevabını doğrudan bu uygulamadan alır.
 
 ## 2. Kullanılan Teknolojiler ve Mimari
 

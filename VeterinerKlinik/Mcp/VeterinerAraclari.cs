@@ -12,7 +12,7 @@ namespace VeterinerKlinik.Mcp;
 // =====================================================================
 // MCP ARAÇLARI (Gün 9)
 //
-// MCP (Model Context Protocol): Bir yapay zekâ asistanının (Claude Desktop, VS Code...) BİZİM
+// MCP (Model Context Protocol): Bir yapay zekâ asistanının (VS Code, MCP Inspector...) BİZİM
 // uygulamamızdaki işlevleri "araç" (tool) olarak çağırabilmesini sağlayan standart protokol.
 // Asistan önce "hangi araçların var?" diye sorar (tools/list); biz her aracın adını, açıklamasını
 // ve parametrelerini döneriz. Sonra kullanıcı "Pamuk'un sonraki aşısı ne zaman?" deyince asistan
