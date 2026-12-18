@@ -11,10 +11,12 @@ public class KayitViewModel
 
     [Required(ErrorMessage = "E-posta zorunludur.")]
     [EmailAddress(ErrorMessage = "Geçerli bir e-posta adresi girin.")]
+    [StringLength(256, ErrorMessage = "E-posta en fazla 256 karakter olabilir.")]   // Identity'nin e-posta sütunu 256 karakter.
     [Display(Name = "E-posta")]
     public string Email { get; set; } = string.Empty;
 
     [Phone(ErrorMessage = "Geçerli bir telefon numarası girin.")]
+    [StringLength(20, ErrorMessage = "Telefon en fazla 20 karakter olabilir.")]
     [Display(Name = "Telefon")]
     public string? Telefon { get; set; }
 

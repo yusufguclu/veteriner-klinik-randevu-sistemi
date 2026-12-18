@@ -10,11 +10,11 @@ public class Hizmet
     public int Id { get; set; }   // "Id" adlı int alan -> EF otomatik Primary Key + IDENTITY yapar.
 
     [Required(ErrorMessage = "Hizmet adı zorunludur.")]
-    [StringLength(100)]
+    [StringLength(100, MinimumLength = 2, ErrorMessage = "Hizmet adı 2-100 karakter olmalıdır.")]
     [Display(Name = "Hizmet Adı")]
     public string Ad { get; set; } = string.Empty;
 
-    [StringLength(500)]
+    [StringLength(500, ErrorMessage = "Açıklama en fazla 500 karakter olabilir.")]
     [Display(Name = "Açıklama")]
     public string? Aciklama { get; set; }   // "?" -> boş bırakılabilir (veritabanında NULL olabilir).
 

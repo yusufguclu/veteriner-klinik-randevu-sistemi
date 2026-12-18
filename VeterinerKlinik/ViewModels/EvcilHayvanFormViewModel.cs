@@ -19,11 +19,11 @@ public class EvcilHayvanFormViewModel
     public string Ad { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Tür zorunludur.")]
-    [StringLength(50)]
+    [StringLength(50, ErrorMessage = "Tür en fazla 50 karakter olabilir.")]
     [Display(Name = "Tür")]
     public string Tur { get; set; } = string.Empty;
 
-    [StringLength(50)]
+    [StringLength(50, ErrorMessage = "Irk en fazla 50 karakter olabilir.")]
     [Display(Name = "Irk")]
     public string? Irk { get; set; }
 

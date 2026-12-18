@@ -15,7 +15,7 @@ public class AsiKaydiFormViewModel
     public string? HayvanAdi { get; set; }
 
     [Required(ErrorMessage = "Aşı adı zorunludur.")]
-    [StringLength(100)]
+    [StringLength(100, ErrorMessage = "Aşı adı en fazla 100 karakter olabilir.")]
     [Display(Name = "Aşı Adı")]
     public string AsiAdi { get; set; } = string.Empty;
 
